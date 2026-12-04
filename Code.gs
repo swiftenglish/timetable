@@ -343,6 +343,29 @@ function mondayFromFile_(file) {
 }
 
 // ---------- Parsing one week ----------
+// An explicit school-closure banner is sometimes written letter-by-letter
+// across several room cells (e.g. F E S T I V O in the 8:00 row).
+// Treat only exact day-level markers as holidays, not dates, colours, or notes.
+function holidayDaysFromGrid_(text, cols, times) {
+  const markers = new Set(['FESTIVO', 'FESTIVA', 'NOLECTIVO',
+    'VACACIONES', 'HOLIDAY', 'CLOSED', 'CIERRE', 'PUENTE']);
+  const norm = s => String(s || '').trim().toUpperCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '');
+  return ['MON', 'TUE', 'WED', 'THU', 'FRI'].filter(day => {
+    const indices = cols.filter(c => c.day === day && !c.offsite).map(c => c.c);
+    if (!indices.length) return false;
+    return times.some(t => {
+      const row = text[t.r] || [];
+      const cells = indices.map(c => norm(row[c]));
+      // Single-cell FESTIVO or NO LECTIVO.
+      if (cells.some(v => markers.has(v))) return true;
+      // Word composed of consecutive single-character cells.
+      const letters = cells.map(v => /^[A-Z]$/.test(v) ? v : ' ').join('');
+      return letters.split(/\s+/).some(v => markers.has(v));
+    });
+  });
+}
+
 function parseWeek_(fileId) {
   const { text, bg } = readGrid_(fileId);
   const lastRow = text.length, lastCol = text[0].length;
@@ -377,6 +400,8 @@ function parseWeek_(fileId) {
     if (isHeader(text[r])) break;                                    // repeated header at the bottom
     times.push({ r: r, mins: startHour * 60 - 30 + 30 * (r - firstRow) });
   }
+
+  const holidayDays = holidayDaysFromGrid_(text, cols, times);
 
   // A school's offsite lessons sit in the unnumbered column immediately
   // after Room 12. Some days repeat the day name there without a date;
@@ -489,6 +514,7 @@ function parseWeek_(fileId) {
     }),
     rooms: rooms,
     slots: times.map(t => fmtMins_(t.mins)),
+    holidayDays: holidayDays,
     parserWarnings: parserWarnings,
   };
 }
@@ -871,7 +897,10 @@ function validateWeek_(parsed) {
       push('error', 'invalid-time', '"' + c.code + '" has an invalid time range.', c);
     }
   });
-  if (!classes.length) push('error', 'empty-timetable', 'No lesson blocks were detected in this timetable.');
+  // A fully marked holiday week legitimately has no classes. Partial
+  // closures still require at least one teaching-day lesson.
+  if (!classes.length && (parsed.holidayDays || []).length < 5)
+    push('error', 'empty-timetable', 'No lesson blocks were detected in this timetable.');
   const days = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
   days.forEach(day => {
     const dayClasses = classes.filter(c => c.day === day && Number.isFinite(mins(c.start)) &&
@@ -1076,8 +1105,19 @@ function icsFeed_(teacher) {
  *  - Friday to Sunday: next week's timetable hasn't been shared yet.
  *  - Monday to Thursday: this week's timetable isn't in the app.
  *  - A recent timetable file can't be read (no MON/TUE header or date row).
- *  - A week can be opened but no classes come out of it, or far fewer than the other week.
+ *  - A week can be opened but no classes come out of teaching days, or the
+ *    average lessons per teaching day is far lower than in the other week.
+ *  - Explicit FESTIVO/closure days are excluded from that comparison;
+ *    their pre-filled template lessons remain untouched in the timetable.
  */
+function weekTeachingHealth_(parsed) {
+  const holidays = (parsed.holidayDays || []).filter(d =>
+    ['MON', 'TUE', 'WED', 'THU', 'FRI'].includes(d));
+  const closed = new Set(holidays);
+  const days = 5 - closed.size;
+  const n = (parsed.classes || []).filter(c => c.teacher && !closed.has(c.day)).length;
+  return { n: n, days: days, average: days ? n / days : 0, holidays: [...closed] };
+}
 function checkHealth() {
   const problems = [];
   const link = id => 'https://docs.google.com/spreadsheets/d/' + id;
@@ -1097,19 +1137,27 @@ function checkHealth() {
       return;
     }
     try {
-      const n = parseWeek_(week.id).classes.filter(c => c.teacher).length;
-      if (!n) problems.push('"' + week.title + '" (week of ' + label + ') opens, but no classes could be read from it.\n  ' + link(week.id));
-      counts.push({ n: n, week: week, label: label });
+      const stats = weekTeachingHealth_(parseWeek_(week.id));
+      if (!stats.n && stats.days)
+        problems.push('"' + week.title + '" (week of ' + label +
+          ') opens, but no teacher lessons could be read on its ' +
+          stats.days + ' teaching days.\n  ' + link(week.id));
+      counts.push({ ...stats, week: week, label: label });
     } catch (e) {
       problems.push('"' + week.title + '" (week of ' + label + ') could not be read: ' + e.message + '\n  ' + link(week.id));
     }
   });
   if (counts.length === 2) {
     const [a, b] = counts;
-    const small = a.n < b.n ? a : b, big = a.n < b.n ? b : a;
-    if (small.n && small.n < big.n * 0.5) {
-      problems.push('"' + small.week.title + '" has ' + small.n + ' classes, against ' + big.n +
-        ' in the other week. It may be incomplete or laid out differently.\n  ' + link(small.week.id));
+    const small = a.average < b.average ? a : b, big = a.average < b.average ? b : a;
+    if (small.days && big.days && small.n && small.average < big.average * 0.5) {
+      const description = s => s.n + ' lessons across ' + s.days + ' teaching day' +
+        (s.days === 1 ? '' : 's');
+      problems.push('"' + small.week.title + '" has ' + description(small) +
+        ', against ' + description(big) +
+        ' in the other week. After excluding explicitly marked holiday days, ' +
+        'the average lessons per teaching day are less than half. ' +
+        'It may be incomplete or laid out differently.\n  ' + link(small.week.id));
     }
   }
 

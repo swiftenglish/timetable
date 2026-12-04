@@ -43,6 +43,7 @@ jobs:
           node tests/week-discovery.test.cjs
           node tests/shared-history.test.cjs
           node tests/clasp-release.test.cjs
+          node tests/holiday-health.test.cjs
 
       - name: Install version-pinned official clasp CLI
         run: npm install --global @google/clasp@3.4.0

@@ -25,3 +25,4 @@ jobs:
           node tests/week-discovery.test.cjs
           node tests/shared-history.test.cjs
           node tests/clasp-release.test.cjs
+          node tests/holiday-health.test.cjs
