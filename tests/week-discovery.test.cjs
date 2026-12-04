@@ -8,6 +8,7 @@ const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const props = new Map();
 const files = [];
 let approvedFile = null;
+let approvedNext = null;
 function file(id, heading, dayNum, created, modified, title = heading) {
   const info = {id, heading, dayNum, created:new Date(created), modified:new Date(modified), title,
     getId(){return this.id;}, getName(){return this.title;},
@@ -47,6 +48,7 @@ const context = {
     },
     getFileById:id=>{
       if(approvedFile && id===approvedFile.id) return approvedFile;
+      if(approvedNext && id===approvedNext.id) return approvedNext;
       throw new Error('Unapproved or unavailable source');
     }
   },
@@ -60,6 +62,7 @@ for(const [heading,day,expected] of [
   ['2 al 6 de noviembre 2026',2,'2026-11-02'],
   ['26 al 30 octubre 2026',26,'2026-10-26'],
   ['30 al 4 diciembre 2026',30,'2026-11-30'],
+  ['7 a 11 de diciembre 2026',7,'2026-12-07'],
   ['28/09 a 2 octubre 2026',28,'2026-09-28'],
   ['28 septiembre a 2 octubre 2026',28,'2026-09-28'],
   ['28/12 a 1 enero 2027',28,'2026-12-28'],
@@ -138,6 +141,22 @@ approvedFile.sharedOnly=false;
 weeks=api.listWeeks_();
 assert.equal(weeks.filter(x=>iso(x.monday)==='2026-11-30').length,1,
   'file from owner search and explicit allowlist must not be duplicated');
+// The upcoming week's sheet is readable on the configured Drive account but
+// can be shared by someone other than its owner. Its ID is explicitly trusted.
+assert.equal(weeks.some(x=>iso(x.monday)==='2026-12-07'),false,
+  'before next week is shared, no phantom timetable should be invented');
+approvedNext=file('1TommWcwZDf9lSmsrWlhprQhiPXicl8UVpjpLklRLMWU',
+  '7 a 11 de diciembre 2026',7,
+  '2026-11-24T12:59:09Z','2026-12-04T18:12:46Z',
+  '7 AL 11 de diciembre 2026');
+approvedNext.sharedOnly=true;
+weeks=api.listWeeks_();
+assert.equal(weeks.find(x=>iso(x.monday)==='2026-12-07')?.id,approvedNext.id,
+  'next week must be available even when owner-only discovery misses it');
+approvedNext.sharedOnly=false;
+weeks=api.listWeeks_();
+assert.equal(weeks.filter(x=>iso(x.monday)==='2026-12-07').length,1,
+  'explicitly approved next-week file must not create duplicates');
 
 // Files with no reliable date must not be guessed as the current week.
 const bad=file('unreadable','Unknown week',26,
