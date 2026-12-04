@@ -69,8 +69,11 @@ be supplied to identify the bound Apps Script project.
 - The release verifies its OAuth user is **Swift Teachers** (not a private,
   online, or personal account).
 - A clasp pull saves the existing script files to a **temporary directory**
-  before staging the GitHub Code.gs. All remote HTML files, including
-  Index.html, the Apps Script manifest, and any helper scripts remain.
+  before staging the GitHub Code.gs. Clasp usually downloads the editor's
+  Code.gs as Code.js; the release preserves the existing remote basename
+  rather than creating duplicate server-side script files. All remote HTML
+  files, including Index.html, the Apps Script manifest, and any helper
+  scripts remain.
 - If the remote project doesn't look like the timetable, required files are
   missing, or the /exec deployment ID doesn't exist in that project, release
   **fails before pushing**. Google OAuth credentials are deleted at job end.
