@@ -29,7 +29,7 @@ Before first use, configure the three prerequisites below.
    run:
 
    ~~~bash
-   npm install --global @google/clasp@3.3.0
+   npm install --global @google/clasp@3.4.0
    clasp login
    clasp show-authorized-user --json
    ~~~
