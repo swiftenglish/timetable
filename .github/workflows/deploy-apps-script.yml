@@ -45,7 +45,7 @@ jobs:
           node tests/clasp-release.test.cjs
 
       - name: Install version-pinned official clasp CLI
-        run: npm install --global @google/clasp@3.3.0
+        run: npm install --global @google/clasp@3.4.0
 
       - name: Configure temporary Google authorisation
         env:
