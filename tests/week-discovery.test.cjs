@@ -7,10 +7,13 @@ const vm = require('node:vm');
 const code = fs.readFileSync(path.join(__dirname, '..', 'Code.gs'), 'utf8');
 const props = new Map();
 const files = [];
+let approvedFile = null;
 function file(id, heading, dayNum, created, modified, title = heading) {
   const info = {id, heading, dayNum, created:new Date(created), modified:new Date(modified), title,
     getId(){return this.id;}, getName(){return this.title;},
-    getDateCreated(){return this.created;}, getLastUpdated(){return this.modified;}};
+    getDateCreated(){return this.created;}, getLastUpdated(){return this.modified;},
+    isTrashed(){return false;},
+    getMimeType(){return 'application/vnd.google-apps.spreadsheet';}};
   files.push(info);
   return info;
 }
@@ -34,11 +37,19 @@ const context = {
       return {getLastColumn:()=>40,getRange:()=>({getDisplayValues:()=>sampleHeader(f)})};
     }};
   }},
-  DriveApp:{searchFiles:()=>{
-    const unordered = files.slice().reverse();
-    let index=0;
-    return {hasNext:()=>index<unordered.length,next:()=>unordered[index++]};
-  }},
+  DriveApp:{
+    searchFiles:query=>{
+      assert.match(query,/hannahtorrejon11@gmail.com/,
+        'Hannah must be included among authorised owners');
+      const unordered=files.filter(f=>!f.sharedOnly).slice().reverse();
+      let index=0;
+      return {hasNext:()=>index<unordered.length,next:()=>unordered[index++]};
+    },
+    getFileById:id=>{
+      if(approvedFile && id===approvedFile.id) return approvedFile;
+      throw new Error('Unapproved or unavailable source');
+    }
+  },
   console
 };
 const api = vm.runInNewContext(code+'\n({mondayFromHeading_,mondayFromFile_,listWeeks_});',context);
@@ -104,6 +115,29 @@ assert.equal(weeks.find(x=>iso(x.monday)==='2026-11-16')?.id,'old-copy');
 assert.equal(weeks.find(x=>iso(x.monday)==='2026-11-23')?.id,'correct-week');
 cache=JSON.parse(props.get('weeks'));
 assert.ok(cache['correct-week'].mondayIso.startsWith('2026-11-23'));
+
+// A confirmed timetable shared by an authorised colleague but owned by
+// another person must be included by its exact approved ID.
+approvedFile=file('1WQt2EE8mLK7jYh_CUhaxiWplOgSp43_28oKcnls6bOU',
+  '30 a 4 de diciembre 2026',30,
+  '2026-11-20T12:21:18Z','2026-12-04T18:05:56Z',
+  '30/11 al 4 de diciembre 2026');
+approvedFile.sharedOnly=true;
+weeks=api.listWeeks_();
+assert.equal(weeks.find(x=>iso(x.monday)==='2026-11-30')?.id,approvedFile.id,
+  'explicitly approved shared file must be discovered without owner match');
+// Drive might contain more than 40 newer files. The explicitly approved
+// shared timetable must never disappear because of that discovery cap.
+for(let i=0;i<45;i++) file('new-noise-'+i,'Unknown source',31,
+  '2026-12-04T12:00:00Z',
+  new Date(Date.UTC(2026,11,4,19,i)).toISOString());
+weeks=api.listWeeks_();
+assert.equal(weeks.find(x=>iso(x.monday)==='2026-11-30')?.id,approvedFile.id,
+  'approved file must survive newer unrelated Drive files');
+approvedFile.sharedOnly=false;
+weeks=api.listWeeks_();
+assert.equal(weeks.filter(x=>iso(x.monday)==='2026-11-30').length,1,
+  'file from owner search and explicit allowlist must not be duplicated');
 
 // Files with no reliable date must not be guessed as the current week.
 const bad=file('unreadable','Unknown week',26,
