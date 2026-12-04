@@ -1154,7 +1154,7 @@ function checkHealth() {
       const description = s => s.n + ' lessons across ' + s.days + ' teaching day' +
         (s.days === 1 ? '' : 's');
       problems.push('"' + small.week.title + '" has ' + description(small) +
-        ', against ' + description(big.week === a.week ? a : b) +
+        ', against ' + description(big) +
         ' in the other week. After excluding explicitly marked holiday days, ' +
         'the average lessons per teaching day are less than half. ' +
         'It may be incomplete or laid out differently.\n  ' + link(small.week.id));
