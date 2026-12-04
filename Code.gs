@@ -16,6 +16,13 @@
 const SOURCE_OWNERS = [
   'patriciaswiftzgz@gmail.com',
   'susanaswift1@gmail.com',
+  'hannahtorrejon11@gmail.com',
+];
+// Explicitly trusted weekly timetable files shared with the app account.
+// They may be owned by someone other than the person who shared them, so an
+// owner-only Drive query would miss them. Always validate their TT date header.
+const SOURCE_TIMETABLE_FILES = [
+  '1WQt2EE8mLK7jYh_CUhaxiWplOgSp43_28oKcnls6bOU', // 30 Nov–4 Dec 2026
 ];
 const GRID_TAB = 'TT';                             // tab name in each weekly file
 // Extra people to receive warnings (you always get them), e.g. the head of studies.
@@ -213,13 +220,32 @@ function listWeeks_() {
   const files = [];
   const it = DriveApp.searchFiles(q);
   while (it.hasNext()) files.push(it.next());
+  // A file can be shared by an authorised person who is not its owner.
+  // Import only the specifically approved file IDs, never every file an
+  // authorised account happens to have edited. The same TT date checks apply.
+  const seenFileIds = new Set(files.map(f => f.getId()));
+  SOURCE_TIMETABLE_FILES.forEach(id => {
+    if (seenFileIds.has(id)) return;
+    try {
+      const file = DriveApp.getFileById(id);
+      if (file.isTrashed() ||
+          file.getMimeType() !== 'application/vnd.google-apps.spreadsheet') return;
+      files.push(file);
+      seenFileIds.add(id);
+    } catch (err) {
+      console.warn('Approved timetable unavailable to the Apps Script account: ' +
+        id + ' (' + (err.message || err) + ')');
+    }
+  });
   // Inspect recently edited files, not just the six most recently created.
   // A copied template may have an older creation date than its timetable week.
   files.sort((a, b) => b.getLastUpdated().getTime() - a.getLastUpdated().getTime() ||
     b.getDateCreated().getTime() - a.getDateCreated().getTime());
 
   const selected = new Map();
-  files.slice(0, 40).forEach(f => {
+  // Approved files are not dropped if more than 40 other spreadsheets changed.
+  const allowedIds = new Set(SOURCE_TIMETABLE_FILES);
+  files.filter((f, index) => index < 40 || allowedIds.has(f.getId())).forEach(f => {
     try {
       const id = f.getId(), modified = f.getLastUpdated().getTime();
       const cached = known[id];
