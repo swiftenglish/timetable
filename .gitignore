@@ -1,0 +1,9 @@
+# Local Google Apps Script identity and OAuth credentials must never be committed.
+.clasp.json
+.clasprc.json
+appsscript.json
+
+# Temporary deployment staging and local tooling.
+.apps-script-staging/
+node_modules/
+*.log
