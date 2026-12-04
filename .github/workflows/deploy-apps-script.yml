@@ -1,0 +1,89 @@
+name: Deploy timetable Apps Script
+
+# Deliberately manual. No production publishing from PRs or ordinary pushes.
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type DEPLOY to release the tested main branch'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swift-timetable-apps-script-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'DEPLOY'
+    runs-on: ubuntu-latest
+    environment: apps-script-production
+    timeout-minutes: 15
+    steps:
+      - name: Check out approved main branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run all timetable regression checks before touching Apps Script
+        run: |
+          set -euo pipefail
+          node tests/timetable.test.cjs
+          node tests/change-alerts.test.cjs
+          node tests/active-colours.test.cjs
+          node tests/checks.test.cjs
+          node tests/week-discovery.test.cjs
+          node tests/shared-history.test.cjs
+          node tests/clasp-release.test.cjs
+
+      - name: Install version-pinned official clasp CLI
+        run: npm install --global @google/clasp@3.3.0
+
+      - name: Configure temporary Google authorisation
+        env:
+          APPSSCRIPT_SCRIPT_ID: ${{ vars.APPSSCRIPT_SCRIPT_ID }}
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          set -euo pipefail
+          node scripts/clasp-release.cjs setup "$RUNNER_TEMP/timetable-apps-script"
+
+      - name: Verify the Google account, script project and existing deployment
+        run: |
+          set -euo pipefail
+          clasp show-authorized-user --json > "$RUNNER_TEMP/clasp-user.json"
+          node scripts/clasp-release.cjs assert-account "$RUNNER_TEMP/clasp-user.json"
+          cd "$RUNNER_TEMP/timetable-apps-script"
+          clasp pull
+          node "$GITHUB_WORKSPACE/scripts/clasp-release.cjs" stage \
+            "$RUNNER_TEMP/timetable-apps-script" "$GITHUB_WORKSPACE/Code.gs"
+          clasp list-deployments > "$RUNNER_TEMP/clasp-deployments-before.txt"
+          node "$GITHUB_WORKSPACE/scripts/clasp-release.cjs" assert-deployments \
+            "$RUNNER_TEMP/clasp-deployments-before.txt" "$GITHUB_WORKSPACE/index.html"
+
+      - name: Update the existing Apps Script web app without changing its URL
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/timetable-apps-script"
+          # clasp push replaces the remote project's entire file set. The
+          # preceding pull preserved its manifest and any other script files.
+          clasp push
+          DEPLOYMENT_ID="$(node "$GITHUB_WORKSPACE/scripts/clasp-release.cjs" deployment-id "$GITHUB_WORKSPACE/index.html")"
+          clasp update-deployment "$DEPLOYMENT_ID" \
+            --description "Swift timetable $(git -C "$GITHUB_WORKSPACE" rev-parse --short HEAD)"
+          clasp list-deployments > "$RUNNER_TEMP/clasp-deployments-after.txt"
+          node "$GITHUB_WORKSPACE/scripts/clasp-release.cjs" assert-deployments \
+            "$RUNNER_TEMP/clasp-deployments-after.txt" "$GITHUB_WORKSPACE/index.html"
+          echo "Apps Script deployed to the existing web-app deployment."
+
+      - name: Remove temporary Google authorisation
+        if: always()
+        run: |
+          rm -f "$HOME/.clasprc.json" "$RUNNER_TEMP/clasp-user.json"
