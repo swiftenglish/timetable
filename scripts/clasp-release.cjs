@@ -45,15 +45,30 @@ function assertSource(code) {
   }
 }
 
+function remoteCodePath(root) {
+  // clasp normally pulls Apps Script SERVER_JS files as .js, even if the
+  // Google editor displays Code.gs. Preserve exactly the pulled basename to
+  // avoid introducing a second Code script when pushing back to Google.
+  const js = path.join(root, 'Code.js');
+  const gs = path.join(root, 'Code.gs');
+  const present = [js, gs].filter(file =>
+    fs.statSync(file, {throwIfNoEntry:false})?.isFile());
+  if (present.length !== 1) {
+    throw new Error('Expected exactly one original Code.js or Code.gs from clasp pull; ' +
+      'refusing to alter an unfamiliar Apps Script project.');
+  }
+  return present[0];
+}
+
 function assertRemoteFiles(root) {
-  const required = ['Code.gs', 'Index.html', 'appsscript.json'];
+  const required = ['Index.html', 'appsscript.json'];
   for (const file of required) {
     if (!fs.statSync(path.join(root, file), {throwIfNoEntry:false})?.isFile()) {
       throw new Error('Remote project is missing ' + file +
         '; refusing to overwrite the live Apps Script project.');
     }
   }
-  assertSource(fs.readFileSync(path.join(root, 'Code.gs'), 'utf8'));
+  assertSource(fs.readFileSync(remoteCodePath(root), 'utf8'));
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'appsscript.json'), 'utf8'));
   if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
     throw new Error('Remote Apps Script manifest is invalid.');
@@ -91,8 +106,10 @@ function stage(root, sourceFile) {
   new Function(localCode);
   // Only Code.gs comes from GitHub. All existing remote HTML, helpers and
   // appsscript.json were obtained by clasp pull and must remain unchanged.
-  fs.writeFileSync(path.join(root, 'Code.gs'), localCode);
-  console.log('Code.gs staged; remote Index.html and manifest preserved.');
+  const target = remoteCodePath(root);
+  fs.writeFileSync(target, localCode);
+  console.log('Repository Code.gs staged as ' + path.basename(target) +
+    '; remote Index.html and manifest preserved.');
 }
 
 function run(cmd, args, env = process.env) {
@@ -126,5 +143,5 @@ if (require.main === module) {
 }
 module.exports = {
   deploymentIdFromPage, assertAccount, assertDeployments,
-  assertSource, assertRemoteFiles, setup, stage, run
+  assertSource, remoteCodePath, assertRemoteFiles, setup, stage, run
 };
