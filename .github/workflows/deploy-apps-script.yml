@@ -74,7 +74,9 @@ jobs:
           cd "$RUNNER_TEMP/timetable-apps-script"
           # clasp push replaces the remote project's entire file set. The
           # preceding pull preserved its manifest and any other script files.
-          clasp push
+          # Files were pulled and validated, including the remote manifest.
+          # --force avoids an interactive confirmation in the CI runner.
+          clasp push --force
           DEPLOYMENT_ID="$(node "$GITHUB_WORKSPACE/scripts/clasp-release.cjs" deployment-id "$GITHUB_WORKSPACE/index.html")"
           clasp update-deployment "$DEPLOYMENT_ID" \
             --description "Swift timetable $(git -C "$GITHUB_WORKSPACE" rev-parse --short HEAD)"
