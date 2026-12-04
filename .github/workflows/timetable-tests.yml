@@ -24,3 +24,4 @@ jobs:
           node tests/checks.test.cjs
           node tests/week-discovery.test.cjs
           node tests/shared-history.test.cjs
+          node tests/clasp-release.test.cjs
