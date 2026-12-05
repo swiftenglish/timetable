@@ -102,7 +102,7 @@ function healthCheck(nextWeek,records=weekRecords) {
     },
     Utilities:{formatDate:(d)=>d.toISOString().slice(0,10)}
   };
-  vm.runInNewContext(healthCode+'\ncheckHealth();',context);
+  vm.runInNewContext(healthCode+"\ncheckHealth_();",context);
   return messages;
 }
 assert.equal(healthCheck({

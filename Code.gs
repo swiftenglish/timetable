@@ -4,10 +4,10 @@
  * Reads the head of studies' weekly timetable spreadsheets (shared with this
  * account) and shows each teacher their own week.
  *
- * Setup: see the reply in chat. In short —
- *   1. Create a new Google Sheet ("Timetable app"), Extensions > Apps Script.
- *   2. Paste this file as Code.gs and Index.html as an HTML file named Index.
- *   3. Run setup() once, then Deploy > New deployment > Web app.
+ * Setup (one-off, in the Timetable APP spreadsheet's Apps Script project):
+ *   1. Add the Google Sheets API advanced service.
+ *   2. Run setup() once, then installTriggers() once, from the editor.
+ * Releases: docs/apps-script-deployment.md (updates the existing deployment).
  */
 
 // ---------- Settings ----------
@@ -87,7 +87,7 @@ function doGet(e) {
   if (e && e.parameter && e.parameter.api === 'weeks') {
     let body;
     try {
-      const snap = getSnapshot_() || refreshSnapshot();
+      const snap = getSnapshot_() || refreshSnapshot_();
       body = { weeks: snap.weeks, appUrl: ScriptApp.getService().getUrl() };
     } catch (err) {
       body = { error: String(err.message || err) };
@@ -106,17 +106,42 @@ function doGet(e) {
 
 /** Called from the page when the data didn't arrive with it. 0 = this week, 1 = next week. */
 function getWeek(weekOffset) {
-  const snap = getSnapshot_() || refreshSnapshot();
+  const snap = getSnapshot_() || refreshSnapshot_();
   return snap.weeks[weekOffset || 0];
 }
 
-/** Trigger target. Skips the night; the 6:00 run rebuilds everything before staff look. */
-function refreshScheduled() {
-  if (new Date().getHours() < 6) return;
-  refreshSnapshot();
+// ---------- Who may run maintenance functions ----------
+// Every top-level function without a trailing underscore can be called by any
+// visitor of the web app page through google.script.run, and it then runs as
+// the script owner. Maintenance entry points therefore accept only:
+//  - an installed trigger of this project (its event carries a triggerUid), or
+//  - the script owner, e.g. running it from the Apps Script editor.
+// Anonymous visitors have no active-user email, so they are refused.
+function assertTrustedCaller_(e) {
+  if (e && e.triggerUid) {
+    const uid = String(e.triggerUid);
+    if (ScriptApp.getProjectTriggers().some(t => String(t.getUniqueId()) === uid)) return;
+  }
+  const active = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+  const owner = String(Session.getEffectiveUser().getEmail() || '').trim().toLowerCase();
+  if (active && owner && active === owner) return;
+  throw new Error('Not authorised: this function can only be run by the timetable account.');
 }
 
+/** Trigger target. Skips the night; the 6:00 run rebuilds everything before staff look. */
+function refreshScheduled(e) {
+  assertTrustedCaller_(e);
+  if (new Date().getHours() < 6) return;
+  refreshSnapshot_();
+}
+
+/** Run from the editor to rebuild the ready-made data immediately. */
 function refreshSnapshot() {
+  assertTrustedCaller_();
+  refreshSnapshot_();
+}
+
+function refreshSnapshot_() {
   const weeks = listWeeks_();
   const map = readColourMap_();
   const teachers = [...new Set(Object.values(map).filter(n =>
@@ -212,7 +237,12 @@ function getBig_(key) {
  */
 function listWeeks_() {
   const props = PropertiesService.getScriptProperties();
-  const known = JSON.parse(props.getProperty('weeks') || '{}'); // id -> {modified,mondayIso}
+  let known = {}; // id -> {modified,mondayIso}
+  try { known = JSON.parse(props.getProperty('weeks') || '{}') || {}; } catch (e) { known = {}; }
+  // Only files inspected in this run are kept. A Script Property value is
+  // limited to 9 KB, so an ever-growing memo would eventually make this
+  // write fail and stop every refresh.
+  const remembered = {};
 
   const owners = SOURCE_OWNERS.map(o => "'" + o + "' in owners").join(' or ');
   const since = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString().slice(0, 19);
@@ -257,7 +287,7 @@ function listWeeks_() {
         ? new Date(cached.mondayIso) : mondayFromFile_(f);
       if (!monday || !Number.isFinite(monday.getTime()) || monday.getDay() !== 1) return;
       const mondayIso = monday.toISOString();
-      known[id] = { modified: modified, mondayIso: mondayIso };
+      remembered[id] = { modified: modified, mondayIso: mondayIso };
       // When multiple copies claim the same week, use the latest edited one.
       // This also makes the choice independent of Drive's search order.
       if (!selected.has(mondayIso)) selected.set(mondayIso, {
@@ -268,7 +298,9 @@ function listWeeks_() {
         '": ' + (err.message || err));
     }
   });
-  props.setProperty('weeks', JSON.stringify(known));
+  // The memo is only a speed-up: never let a failed write stop the timetable.
+  try { props.setProperty('weeks', JSON.stringify(remembered)); }
+  catch (err) { console.warn('Week memo not saved: ' + (err.message || err)); }
   return [...selected.values()].sort((a, b) => a.monday - b.monday);
 }
 
@@ -283,6 +315,7 @@ function mondayFromHeading_(dayNum, heading) {
     .replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   const yearMatch = text.match(/\b(20\d{2})\b/);
   if (!yearMatch) return null;
+  const distinctYears = new Set(text.match(/\b20\d{2}\b/g));
   const months = [
     ['enero','ene','january','jan'], ['febrero','february','feb'],
     ['marzo','march','mar'], ['abril','april','abr','apr'],
@@ -302,13 +335,15 @@ function mondayFromHeading_(dayNum, heading) {
     const m = Number(explicit[1]);
     if (m < 1 || m > 12) return null;
     month = m - 1;
-    // If the month crosses December/January, the heading year belongs to
-    // the second month (January), not the Monday's month (December).
-    if (month === 11 && hits.includes(0)) year--;
   } else if (hits.length === 1) {
     const range = text.match(new RegExp('\\b' + day + '\\s*(?:al|a|to|[-–])\\s*(\\d{1,2})\\b'));
     if (range && Number(range[1]) < day) month--;
   }
+  // A week crossing December/January with a single printed year
+  // ("28 diciembre al 1 enero 2027") gives the January year: the Monday is in
+  // the previous year. With two years printed, the first already belongs to
+  // December.
+  if (month === 11 && hits.includes(0) && distinctYears.size === 1) year--;
   const d = new Date(year, month, day);
   return d.getFullYear() >= 2020 && d.getDay() === 1 && d.getDate() === day ? d : null;
 }
@@ -557,7 +592,8 @@ function writeChangeHistory_(props,iso,state) {
   const key=CHANGE_HISTORY_PREFIX+String(iso).slice(0,10);
   const parts=JSON.stringify(state).match(/[\s\S]{1,5000}/g)||[''];
   if(parts.length>200) throw new Error('History too large for script properties');
-  const oldParts=Number(props.getProperty(key)||0);
+  const oldManifest=Number(props.getProperty(key)||0);
+  const oldParts=Number.isInteger(oldManifest)&&oldManifest>=0?oldManifest:200;
   const values={};
   parts.forEach((v,i)=>{values[key+'_'+i]=v});
   props.setProperties(values,false);
@@ -622,7 +658,11 @@ function attachSharedChanges_(weeks) {
     (weeks||[]).forEach(week=>{
       week.changeEvents=[];
       if(!week.found||!Array.isArray(week.classes)||!week.classes.length) return;
-      const prior=readChangeHistory_(props,week.mondayIso);
+      // A damaged record (e.g. an interrupted write) would otherwise fail on
+      // every refresh forever. Start a fresh baseline instead.
+      let prior=null;
+      try { prior=readChangeHistory_(props,week.mondayIso); }
+      catch (err) { console.warn('Resetting change history: '+(err.message||err)); }
       const last=prior?prior.last:[];
       const current=provenTeacherLessons_(week.classes,last);
       const newEvents=prior?diffTeacherLessons_(last,current):[];
@@ -817,6 +857,10 @@ function coloursSheet_() {
  * recent weekly file (the TEACHER column). Legend rows with no name are skipped.
  */
 function setup() {
+  assertTrustedCaller_();
+  setup_();
+}
+function setup_() {
   const weeks = listWeeks_();
   if (!weeks.length) throw new Error('No timetable files from ' + SOURCE_OWNERS.join(', ') + ' found.');
   const { text, bg } = readGrid_(weeks[0].id);
@@ -1009,17 +1053,25 @@ function titleCase_(s) { return s.toLowerCase().replace(/\b\w/g, ch => ch.toUppe
  */
 /** Run once from the editor: 10-minute refresh, 8:00 colour check, 20:00 timetable check. */
 function installTriggers() {
+  assertTrustedCaller_();
+  installTriggers_();
+}
+function installTriggers_() {
   ScriptApp.getProjectTriggers()
     .filter(t => ['checkNewColours', 'refreshScheduled', 'checkHealth'].includes(t.getHandlerFunction()))
     .forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('checkNewColours').timeBased().everyDays(1).atHour(8).create();
   ScriptApp.newTrigger('checkHealth').timeBased().everyDays(1).atHour(20).create();
   ScriptApp.newTrigger('refreshScheduled').timeBased().everyMinutes(10).create();
-  refreshSnapshot();
+  refreshSnapshot_();
 }
 function installDailyCheck() { installTriggers(); }   // older name, still works
 
-function checkNewColours() {
+function checkNewColours(e) {
+  assertTrustedCaller_(e);
+  checkNewColours_();
+}
+function checkNewColours_() {
   const thisMon = mondayOf_(new Date());
   const nextMon = new Date(thisMon); nextMon.setDate(nextMon.getDate() + 7);
   const currentlyUnassigned = new Set();
@@ -1064,7 +1116,7 @@ function checkNewColours() {
  * Times use the script's time zone (Project Settings > Time zone: Europe/Madrid).
  */
 function icsFeed_(teacher) {
-  const snap = getSnapshot_() || refreshSnapshot();
+  const snap = getSnapshot_() || refreshSnapshot_();
   const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
   const utc = d => Utilities.formatDate(d, 'UTC', "yyyyMMdd'T'HHmmss'Z'");
   const esc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
@@ -1118,7 +1170,11 @@ function weekTeachingHealth_(parsed) {
   const n = (parsed.classes || []).filter(c => c.teacher && !closed.has(c.day)).length;
   return { n: n, days: days, average: days ? n / days : 0, holidays: [...closed] };
 }
-function checkHealth() {
+function checkHealth(e) {
+  assertTrustedCaller_(e);
+  checkHealth_();
+}
+function checkHealth_() {
   const problems = [];
   const link = id => 'https://docs.google.com/spreadsheets/d/' + id;
   const now = new Date(), dow = now.getDay();          // Sun 0 .. Sat 6
