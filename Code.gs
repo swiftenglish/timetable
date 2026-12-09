@@ -76,7 +76,7 @@ const CLASS_PREFIXES = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', '121', '122', '123',
 // week's and next week's files and keeps the result ready in the cache. The page
 // arrives with that data already inside it, so opening the app doesn't wait on
 // Drive or the timetable sheets.
-const SNAPSHOT_KEY = 'snapshot_v20';
+const SNAPSHOT_KEY = 'snapshot_v21';
 const CHANGE_HISTORY_PREFIX = 'teacherChangeHistory_v1_';
 const CACHE_SECONDS = 6 * 60 * 60;   // the longest Apps Script allows
 
@@ -151,7 +151,12 @@ function refreshSnapshot_() {
     Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(map))).slice(0, 10);
   const snap = {
     thisMonday: mondayOf_(new Date()).toISOString(),
-    weeks: [0, 1].map(o => buildWeek_(o, weeks, teachers, mapKey)),
+    // The source scan time is distinct from a phone's last HTTP check:
+    // phones may receive a previously cached snapshot from Apps Script.
+    weeks: [0, 1].map(o => ({
+      ...buildWeek_(o, weeks, teachers, mapKey),
+      sourceCheckedAt: Date.now()
+    })),
   };
   try { attachSharedChanges_(snap.weeks); }
   catch (err) { console.error('Shared change history: ' + (err.message || err)); }
@@ -215,6 +220,8 @@ function buildWeek_(offset, weeks, teachers, mapKey) {
     mondayLabel: fmtDate_(week.monday),
     title: week.title,
     teachers: teachers,
+    // Drive file modified time, not an assertion that lessons changed.
+    sourceModifiedAt: week.modified,
     ...published, // closure-day lessons excluded; original parsed cache is retained
     validation: validateWeek_(published),
   };
