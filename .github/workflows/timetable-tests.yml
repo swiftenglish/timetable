@@ -28,4 +28,5 @@ jobs:
           node tests/holiday-health.test.cjs
           node tests/holiday-publication.test.cjs
           node tests/teaching-freshness.test.cjs
+          node tests/teacher-home.test.cjs
           node tests/hardening.test.cjs
