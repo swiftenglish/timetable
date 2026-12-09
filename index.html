@@ -692,7 +692,7 @@
   }
   .appearance-panel {
     position: absolute; z-index: 40; right: 0; top: calc(100% + 5px);
-    width: 218px; padding: 14px;
+    width: 234px; max-width: calc(100vw - 30px); padding: 14px;
     background: var(--surface); color: var(--ink);
     border: 1px solid var(--control-line);
     border-radius: var(--radius-panel);
@@ -769,6 +769,109 @@
       display: block;
     }
   }
+
+  /* Layout is independent of colour theme and does not reload the PWA.
+     The desktop viewport uses the natural wide layout on supported mobile
+     browsers. CSS below keeps it usable if dynamic viewport resizing is
+     unavailable in an installed-browser implementation. */
+  .appearance-panel { display: grid; gap: 14px; }
+  .appearance-help {
+    margin: -4px 0 0; color: var(--muted);
+    font-size: 12px; line-height: 1.4;
+  }
+  .layout-hint {
+    align-items: center; justify-content: space-between;
+    gap: 12px; margin: 4px 0 10px; padding: 9px 12px;
+    background: var(--now); border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    color: var(--ink); font-size: 13px;
+  }
+  .layout-hint:not([hidden]) { display: flex; }
+  .layout-hint button {
+    min-height: 44px; padding: 7px 12px;
+    border: 1px solid var(--control-line);
+    border-radius: var(--radius-control);
+    background: var(--surface); color: var(--ink);
+    font: inherit; font-weight: 700; cursor: pointer;
+  }
+  @media (max-width: 700px) {
+    :root[data-layout="desktop"] body {
+      min-width: 800px;
+    }
+    :root[data-layout="desktop"] .wrap {
+      width: 100%; max-width: 650px;
+      padding: 16px 16px 54px;
+      margin: 0 auto;
+    }
+    :root[data-layout="desktop"] .wrap.wide {
+      max-width: 920px;
+    }
+    :root[data-layout="desktop"] .views {
+      position: static; left: auto; right: auto; bottom: auto;
+      margin: 0 0 12px; padding: 4px; z-index: auto;
+      box-shadow: none; border-radius: var(--radius-control);
+    }
+    :root[data-layout="desktop"] .views button {
+      min-height: 44px; padding: 10px 4px; font-size: 14px;
+    }
+    :root[data-layout="desktop"] .logo img { height: 38px; }
+    :root[data-layout="desktop"] h1 { font-size: 27px; }
+    :root[data-layout="desktop"] .sub { font-size: 14px; }
+    :root[data-layout="desktop"] .week-display > span { display: initial; }
+    :root[data-layout="desktop"] .weeks { gap: 8px; border-bottom: 0; }
+    :root[data-layout="desktop"] .weeks button {
+      min-height: 50px; border: 1px solid var(--control-line);
+      border-radius: var(--radius-control); background: var(--surface);
+      padding: 10px 12px;
+    }
+    :root[data-layout="desktop"] .weeks button[aria-pressed="true"] {
+      border-color: var(--mine); box-shadow: inset 0 0 0 1px var(--mine) !important;
+    }
+    :root[data-layout="desktop"] .display-buttons {
+      margin-left: 0; padding: 4px; gap: 4px;
+      border: 1px solid var(--control-line);
+      border-radius: var(--radius-control);
+      background: var(--surface);
+    }
+    :root[data-layout="desktop"] .cls,
+    :root[data-layout="desktop"] .cls:first-of-type {
+      grid-template-columns: 61px minmax(0,1fr);
+      gap: 12px; padding: 13px 0;
+    }
+  }
+  @media (min-width: 701px) {
+    :root[data-layout="mobile"] .wrap,
+    :root[data-layout="mobile"] .wrap.wide {
+      width: 100%; max-width: 430px;
+      margin: 0 auto;
+      padding: 12px 18px calc(88px + env(safe-area-inset-bottom,0px));
+    }
+    :root[data-layout="mobile"] .logo img { height: 37px; }
+    :root[data-layout="mobile"] h1 { font-size: 20px; }
+    :root[data-layout="mobile"] .sub { font-size: 13px; }
+    :root[data-layout="mobile"] .views {
+      position: fixed; z-index: 20;
+      left: max(8px, calc(50% - 215px)); right: auto;
+      bottom: calc(8px + env(safe-area-inset-bottom,0px));
+      width: min(430px, calc(100vw - 16px));
+      padding: 3px; margin: 0;
+      border-radius: 12px;
+      box-shadow: 0 2px 11px #00000014;
+    }
+    :root[data-layout="mobile"] .views button {
+      min-height: 48px; font-size: 13px; padding: 7px 2px;
+    }
+    :root[data-layout="mobile"] .week-display > span { display: none; }
+    :root[data-layout="mobile"] .weeks { gap: 0; border-bottom: 1px solid var(--line); }
+    :root[data-layout="mobile"] .weeks button {
+      border: 0; border-bottom: 2px solid transparent;
+      border-radius: 0; background: transparent;
+      box-shadow: none !important;
+    }
+    :root[data-layout="mobile"] .weeks button[aria-pressed="true"] {
+      border-bottom-color: var(--mine);
+    }
+  }
 </style>
 </head>
 <body>
@@ -798,8 +901,21 @@
             <option value="material">Material</option>
           </select>
         </label>
+        <label class="theme-choice" for="layoutMode">
+          <span>Layout</span>
+          <select id="layoutMode" aria-label="Timetable layout">
+            <option value="auto">Automatic</option>
+            <option value="mobile">Mobile</option>
+            <option value="desktop">Desktop</option>
+          </select>
+        </label>
+        <p class="appearance-help">Desktop view may appear smaller on a phone. Pinch to zoom.</p>
       </div>
     </details>
+  </div>
+  <div class="layout-hint" id="desktopLayoutHint" hidden>
+    <span>Desktop layout</span>
+    <button type="button" id="mobileLayoutShortcut">Switch to mobile</button>
   </div>
   <p class="brand-label">Timetable</p>
   <div id="desktopSiteNote" class="desktop-site-note" hidden role="status">
@@ -938,8 +1054,10 @@
     const screenWidth = Math.min(window.screen.width, window.screen.height);
     const isPhone = window.matchMedia('(pointer: coarse)').matches && screenWidth <= 700;
     const tooWide = document.documentElement.clientWidth > screenWidth * 1.4;
-    notice.hidden = !(isPhone && tooWide &&
-      store.get('dismissDesktopSite') !== 'yes');
+    // An in-app Desktop selection is intentional, unlike Chrome's external
+    // "Desktop site" browser option.
+    notice.hidden = store.get('layoutMode') === 'desktop' ||
+      !(isPhone && tooWide && store.get('dismissDesktopSite') !== 'yes');
   }
   const dismissPhoneNotice = $('dismissDesktopSite');
   if (dismissPhoneNotice) dismissPhoneNotice.onclick = () => {
@@ -948,6 +1066,41 @@
   };
   window.addEventListener('resize', checkPhoneViewport);
   checkPhoneViewport();
+
+  const MOBILE_VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover';
+  const DESKTOP_VIEWPORT = 'width=820, viewport-fit=cover';
+  function applyLayout(choice) {
+    const mode = ['mobile', 'desktop'].includes(choice) ? choice : 'auto';
+    const control = $('layoutMode');
+    if (control) control.value = mode;
+    const root = document.documentElement;
+    if (root && typeof root.setAttribute === 'function')
+      root.setAttribute('data-layout', mode);
+    const viewport = document.querySelector &&
+      document.querySelector('meta[name="viewport"]');
+    if (viewport && typeof viewport.setAttribute === 'function')
+      viewport.setAttribute('content', mode === 'desktop' ?
+        DESKTOP_VIEWPORT : MOBILE_VIEWPORT);
+    store.set('layoutMode', mode);
+    const shortcut = $('desktopLayoutHint');
+    if (shortcut) {
+      const narrowDevice = !!(window.screen &&
+        Math.min(window.screen.width, window.screen.height) <= 700);
+      shortcut.hidden = !(mode === 'desktop' && narrowDevice);
+    }
+    checkPhoneViewport();
+  }
+  const layoutControl = $('layoutMode');
+  if (layoutControl) layoutControl.onchange = () => {
+    applyLayout(layoutControl.value);
+    const menu = typeof layoutControl.closest === 'function'
+      ? layoutControl.closest('details') : null;
+    if (menu) menu.open = false;
+  };
+  const mobileShortcut = $('mobileLayoutShortcut');
+  if (mobileShortcut) mobileShortcut.onclick = () => applyLayout('mobile');
+  applyLayout(store.get('layoutMode'));
+
   let weekMode = store.get('weekMode') === 'calendar' ? 'calendar' : 'list';
 
   // ---------- controls ----------
