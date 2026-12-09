@@ -1083,7 +1083,7 @@
     // On the current teaching week, surface the next confirmed lesson before
     // the long list. Never treat a closure or an uncertain block as teaching.
     let upcoming = '';
-    if (offset === 0) {
+    if (typeof offset !== 'undefined' && offset === 0) {
       const now = new Date();
       const lessons = confirmed.filter(c => {
         const i = DAYS.findIndex(([day]) => day === c.day);
