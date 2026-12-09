@@ -1406,7 +1406,8 @@
       '<section class="day" aria-label="Today’s lessons"><h2>Today’s lessons</h2>' +
       list.map(c => {
         const s=toMins(c.start), e=toMins(c.end);
-        const state = e <= nowM ? 'past' : s <= nowM ? 'now' : '';
+        const state = isUncertain(c) ? '' :
+          e <= nowM ? 'past' : s <= nowM ? 'now' : '';
         return row(c, state, ch.marks.get(c));
       }).join('') + '</section>' :
       '<p class="home-empty">No confirmed classes today.</p>';
