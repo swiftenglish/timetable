@@ -42,8 +42,12 @@ for(const [title,part] of [['Material Light',light],['Material Dark',dark]]){
   assert.ok(contrast(muted,paper)>=4.5,title+' muted text contrast');
   assert.ok(contrast(outline,surface)>=3,title+' control outline contrast');
   assert.ok(contrast(divider,surface)<3,title+' separators should be visually restrained');
-  assert.equal(token(part,'radius-panel'),'16px');
-  assert.equal(token(part,'radius-control'),'14px');
+  if (title==='Material Light') {
+    // Shared Material shapes are declared once and inherited when the
+    // media query overrides only the dark colours.
+    assert.equal(token(part,'radius-panel'),'16px');
+    assert.equal(token(part,'radius-control'),'14px');
+  }
 }
 const base=css.slice(css.indexOf(':root {'),css.indexOf('}',css.indexOf(':root {'))+1);
 for(const key of ['control-line','radius-panel','radius-control','radius-event'])
