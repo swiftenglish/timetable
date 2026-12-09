@@ -155,7 +155,8 @@ function start({previous = [previousClass], current = [greenClass], otherPreviou
   today.views.find(v => v.dataset.view === 'today').onclick();
   const daily = today.elements.get('out').innerHTML;
   assert.match(daily, /Cancelled \/ to confirm/);
-  assert.match(daily, /No confirmed classes today/);
+  assert.match(today.elements.get('sub').textContent, /No confirmed classes today/);
+  assert.doesNotMatch(daily, /Not teaching now/);
   assert.doesNotMatch(daily, /Teaching now/);
 
   // No saved previous timetable -> never guess the teacher.
