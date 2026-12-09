@@ -1052,7 +1052,7 @@
       return;
     }
     const v = res.validation, stats = v.stats || {};
-    const closedNames = DAYS.filter(([day]) => isSchoolClosedDay(res, day))
+    const closedNames = DAYS.filter(([day]) => (res.holidayDays || []).includes(day))
       .map(([,name]) => name);
     const closureNotice = closedNames.length ?
       '<div class="school-closed"><strong>School closure: ' + esc(closedNames.join(', ')) +
