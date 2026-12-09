@@ -15,12 +15,15 @@
 <style>
   :root {
     --paper: #f5f7fa; --surface: #ffffff; --ink: #18202e; --muted: #5a6475;
-    --line: #dce1e8; --mine: #2c2a5b; --now: #ebeaf5; --chg: #8a4600; --chg-bg: #fff0d9;
+    --line: #dce1e8; --control-line: #7c8798; --mine: #2c2a5b;
+    --now: #ebeaf5; --chg: #8a4600; --chg-bg: #fff0d9;
+    --radius-panel: 10px; --radius-control: 10px; --radius-event: 7px;
     color-scheme: light dark;
   }
   @media (prefers-color-scheme: dark) {
     :root { --paper: #12161d; --surface: #1b212b; --ink: #e9edf3; --muted: #9aa4b4;
-            --line: #2c3442; --mine: #b4b1ee; --now: #25243d; --chg: #ffcf8a; --chg-bg: #3a2b14; }
+            --line: #2c3442; --control-line: #909bad; --mine: #b4b1ee;
+            --now: #25243d; --chg: #ffcf8a; --chg-bg: #3a2b14; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--paper); color: var(--ink);
@@ -41,7 +44,7 @@
   .sub { color: var(--muted); font-size: 15px; }
   select, .weeks button {
     font: inherit; color: var(--ink); background: var(--surface);
-    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 44px; width: 100%;
+    border: 1px solid var(--control-line); border-radius: var(--radius-control); padding: 10px 12px; min-height: 44px; width: 100%;
   }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .weeks button { cursor: pointer; text-align: left; }
@@ -87,14 +90,14 @@
 
   .linkbtn { font: inherit; font-size: 15px; color: var(--mine); background: none; border: 0; padding: 6px 0;
              min-height: 44px; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; font-size: 15px; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: 14px; font-size: 15px; }
   .panel p { margin: 0 0 10px; }
   .panel ul { margin: 0; padding-left: 18px; color: var(--muted); }
   .panel li { margin-bottom: 6px; }
   .panel li b { color: var(--ink); }
   .copy { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 12px; }
   .copy input { font: inherit; font-size: 13px; min-width: 0; color: var(--ink); background: var(--paper);
-                border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+                border: 1px solid var(--control-line); border-radius: var(--radius-control); padding: 8px; }
   .btn { font: inherit; font-size: 15px; font-weight: 700; color: var(--surface); background: var(--mine);
          border: 0; border-radius: 8px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
   .panel .btn { margin-top: 4px; }
@@ -141,7 +144,7 @@
           border-radius: 11px; padding: 14px; margin-bottom: 8px; }
   .room:first-child { border-top: 1px solid var(--line); }
   .room span { max-width: 65%; }
-  .feature { background: var(--surface); border: 1px solid var(--line); border-radius: 15px;
+  .feature { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel);
              padding: 18px; margin: 19px 0 16px; }
   .feature.current { background: var(--now); border-color: var(--mine); }
   .eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: .10em; font-weight: 700; color: var(--muted); }
@@ -150,7 +153,7 @@
   .feature p { margin: 3px 0 0; color: var(--muted); font-size: 14px; }
   .feature .detail { color: var(--ink); }
   .change-summary { margin: 17px 0 15px; padding: 16px; background: var(--chg-bg);
-                    border: 1px solid var(--line); border-radius: 12px; }
+                    border: 1px solid var(--line); border-radius: var(--radius-panel); }
   .change-summary h2 { margin: 0 0 6px; font-size: 16px; color: var(--chg); }
   .change-summary ul { list-style: none; padding: 0; margin: 10px 0 12px; }
   .change-summary li { font-size: 14px; padding: 8px 0; border-top: 1px solid var(--line); }
@@ -171,15 +174,15 @@
   .week-display { display: flex; align-items: center; justify-content: space-between; gap: 12px;
                   margin: 1px 0 2px; }
   .week-display > span { font-size: 14px; font-weight: 700; color: var(--muted); }
-  .display-buttons { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line);
-                     border-radius: 10px; background: var(--surface); }
+  .display-buttons { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--control-line);
+                     border-radius: var(--radius-control); background: var(--surface); }
   .display-buttons button { font: inherit; font-size: 14px; min-height: 38px; padding: 7px 13px;
-                            border: 0; border-radius: 7px; background: transparent;
+                            border: 0; border-radius: var(--radius-control); background: transparent;
                             color: var(--muted); cursor: pointer; }
   .display-buttons button[aria-pressed="true"] { background: var(--now); color: var(--ink); font-weight: 700; }
   .calendar-intro { margin: 16px 0 10px; font-size: 14px; color: var(--muted); }
   .calendar-scroll { overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--line);
-                     border-radius: 14px; background: var(--surface); scrollbar-width: thin; }
+                     border-radius: var(--radius-panel); background: var(--surface); scrollbar-width: thin; }
   .calendar-scroll:focus-visible { outline-offset: 3px; }
   .calendar-grid { display: grid; grid-template-columns: 54px repeat(5, minmax(132px, 1fr));
                    min-width: 740px; }
@@ -202,7 +205,7 @@
   .cal-lane.is-today { background-color: var(--now); }
   .cal-event { position: absolute; z-index: 1; overflow: hidden; padding: 6px 6px 5px;
                border: 1px solid var(--line); border-left: 4px solid var(--c);
-               border-radius: 7px; background: var(--surface); box-shadow: 0 1px 3px #00000011;
+               border-radius: var(--radius-event); background: var(--surface); box-shadow: 0 1px 3px #00000011;
                text-align: left; line-height: 1.22; }
   .cal-event { font: inherit; color: var(--ink); cursor: pointer; }
   .cal-event:hover, .cal-event:focus-visible { outline: 2px solid var(--mine); outline-offset: -2px; }
@@ -232,7 +235,7 @@
 
   /* Daily teaching overview */
   .day-overview { margin: 16px 0 18px; padding: 16px; border: 1px solid var(--line);
-                  border-radius: 14px; background: var(--surface); }
+                  border-radius: var(--radius-panel); background: var(--surface); }
   .day-overview h2 { font-size: 17px; margin: 0 0 12px; }
   .day-overview h3 { font-size: 14px; margin: 15px 0 7px; }
   .day-facts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
@@ -248,7 +251,7 @@
   .no-gaps { color: var(--muted); font-size: 14px; margin: 0; }
   /* Shared timetable validation screen */
   .check-summary { margin-top: 16px; padding: 16px; background: var(--surface);
-                   border: 1px solid var(--line); border-radius: 14px; }
+                   border: 1px solid var(--line); border-radius: var(--radius-panel); }
   .check-summary h2 { font-size: 19px; margin: 0 0 6px; }
   .check-summary p { margin: 7px 0; color: var(--muted); font-size: 14px; }
   .check-numbers { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin: 12px 0; }
@@ -258,13 +261,13 @@
   .check-issues { margin-top: 20px; }
   .check-issues h2 { font-size: 17px; margin: 0 0 10px; }
   .check-item { border: 1px solid var(--line); background: var(--surface);
-                border-radius: 10px; padding: 13px; margin-bottom: 8px; }
+                border-radius: var(--radius-panel); padding: 13px; margin-bottom: 8px; }
   .check-item strong { display: block; font-size: 14px; }
   .check-item p { font-size: 14px; margin: 5px 0; overflow-wrap: anywhere; }
   .check-item small { display: block; color: var(--muted); margin-top: 5px; }
   .check-item.error { border-left: 4px solid #bf564a; }
   .check-item.warning { border-left: 4px solid #c09339; }
-  .check-uncertain { margin-top: 20px; border: 1px solid var(--line); border-radius: 12px;
+  .check-uncertain { margin-top: 20px; border: 1px solid var(--line); border-radius: var(--radius-panel);
                      padding: 14px 16px; background: var(--surface); }
   .check-uncertain summary { cursor: pointer; font-size: 15px; font-weight: 700; }
   .check-uncertain summary:focus-visible { outline: 2px solid var(--mine); outline-offset: 4px; }
@@ -425,7 +428,7 @@
   .weeks button small { font-size: 12px; margin-top: 3px; font-weight: 400; }
   .weeks button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--mine); }
   .feature, .change-summary, .school-closed, .panel, .day-overview, .check-summary {
-    border-radius: 10px;
+    border-radius: var(--radius-panel);
   }
   .feature h2 { font-size: 21px; }
   .eyebrow { font-size: 11px; letter-spacing: .065em; }
@@ -492,7 +495,7 @@
     margin: 10px 0 17px;
     border-left: 3px solid var(--mine);
     background: var(--now);
-    border-radius: 4px;
+    border-radius: var(--radius-panel);
     font-size: 13px;
     line-height: 1.5;
   }
@@ -586,7 +589,7 @@
   .home-primary {
     border-left: 3px solid var(--mine);
     background: var(--now);
-    border-radius: 6px;
+    border-radius: var(--radius-panel);
     padding: 14px 16px;
   }
   .home-primary h2 {
@@ -640,14 +643,14 @@
   :root[data-theme="light"] {
     color-scheme: light;
     --paper: #f7f8fa; --surface: #fff; --ink: #1c2531;
-    --muted: #647082; --line: #e1e5eb; --mine: #2c2a5b;
-    --now: #f0eef9; --chg: #8a4600; --chg-bg: #fdf2e3;
+    --muted: #647082; --line: #e1e5eb; --control-line: #7c8798;
+    --mine: #2c2a5b; --now: #f0eef9; --chg: #8a4600; --chg-bg: #fdf2e3;
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
     --paper: #11151c; --surface: #1b212a; --ink: #f0f2f6;
-    --muted: #b2bccb; --line: #313a46; --mine: #b4b1ee;
-    --now: #302f42; --chg: #ffcf8a; --chg-bg: #392e21;
+    --muted: #b2bccb; --line: #313a46; --control-line: #909bad;
+    --mine: #b4b1ee; --now: #302f42; --chg: #ffcf8a; --chg-bg: #392e21;
   }
   /* Explicit light wins even when the OS is dark, including status labels. */
   :root[data-theme="light"] .tag.uncertain {
@@ -675,7 +678,7 @@
     width: auto; min-width: 103px; min-height: 44px;
     font: inherit; font-size: 13px;
     padding: 8px 11px;
-    border-radius: 8px; border: 1px solid var(--line);
+    border-radius: var(--radius-control); border: 1px solid var(--control-line);
     background: var(--surface); color: var(--ink);
   }
   @media (max-width: 700px) {
@@ -688,15 +691,16 @@
   :root[data-theme="material"] {
     color-scheme: light;
     --paper: #f8f6ff; --surface: #fffbff; --ink: #1d1b20;
-    --muted: #49454f; --line: #79747e; --mine: #6750a4;
-    --now: #e8def8; --chg: #764900; --chg-bg: #ffddb8;
+    --muted: #49454f; --line: #ded8e1; --control-line: #79747e;
+    --mine: #6750a4; --now: #e8def8; --chg: #764900; --chg-bg: #ffddb8;
+    --radius-panel: 16px; --radius-control: 14px; --radius-event: 12px;
   }
   @media (prefers-color-scheme: dark) {
     :root[data-theme="material"] {
       color-scheme: dark;
       --paper: #141218; --surface: #211f26; --ink: #e6e0e9;
-      --muted: #cac4d0; --line: #938f99; --mine: #d0bcff;
-      --now: #4f378b; --chg: #ffb95c; --chg-bg: #633e13;
+      --muted: #cac4d0; --line: #48454f; --control-line: #938f99;
+      --mine: #d0bcff; --now: #4f378b; --chg: #ffb95c; --chg-bg: #633e13;
     }
   }
   :root[data-theme="material"] .views {
@@ -710,17 +714,8 @@
     background: var(--now);
     color: var(--ink);
   }
-  :root[data-theme="material"] .theme-choice select,
-  :root[data-theme="material"] select#teacher,
-  :root[data-theme="material"] .display-buttons,
-  :root[data-theme="material"] .display-buttons button {
-    border-radius: 16px;
-  }
-  :root[data-theme="material"] .home-primary,
-  :root[data-theme="material"] .next-lesson,
-  :root[data-theme="material"] .day-overview {
-    border-radius: 18px;
-  }
+  /* Material shapes inherit shared --radius-* tokens instead of
+     one-off overrides for individual panels. */
   :root[data-theme="material"] .tag.uncertain {
     color: #315c35;
     background: #e6f1e2;
