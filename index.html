@@ -793,11 +793,29 @@
       else root.setAttribute('data-theme', mode);
     }
     store.set('appearance', mode);
+    // Keep mobile browser chrome consistent with the visible page.
+    updateThemeChrome(mode);
+  }
+  function updateThemeChrome(mode) {
+    const meta = document.querySelector &&
+      document.querySelector('meta[name="theme-color"]');
+    if (!meta || typeof meta.setAttribute !== 'function') return;
+    const dark = mode === 'dark' ||
+      (mode === 'system' && typeof window.matchMedia === 'function' &&
+       window.matchMedia('(prefers-color-scheme: dark)').matches);
+    meta.setAttribute('content', dark ? '#11151c' : '#f7f8fa');
   }
   const appearanceSelect = $('appearance');
   if (appearanceSelect) appearanceSelect.onchange = () =>
     applyAppearance(appearanceSelect.value);
   applyAppearance(store.get('appearance'));
+  if (typeof window.matchMedia === 'function') {
+    const systemScheme = window.matchMedia('(prefers-color-scheme: dark)');
+    if (systemScheme && typeof systemScheme.addEventListener === 'function')
+      systemScheme.addEventListener('change', () => {
+        if (store.get('appearance') === 'system') updateThemeChrome('system');
+      });
+  }
   // Android Chrome can be set to 'Desktop site' for a particular website.
   // A web page cannot override this browser preference; explain it only when
   // a touch phone is given a desktop-scale layout viewport.
