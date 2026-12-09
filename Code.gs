@@ -76,7 +76,7 @@ const CLASS_PREFIXES = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', '121', '122', '123',
 // week's and next week's files and keeps the result ready in the cache. The page
 // arrives with that data already inside it, so opening the app doesn't wait on
 // Drive or the timetable sheets.
-const SNAPSHOT_KEY = 'snapshot_v19';
+const SNAPSHOT_KEY = 'snapshot_v20';
 const CHANGE_HISTORY_PREFIX = 'teacherChangeHistory_v1_';
 const CACHE_SECONDS = 6 * 60 * 60;   // the longest Apps Script allows
 
@@ -174,6 +174,19 @@ function getSnapshot_() {
   return snap.thisMonday === mondayOf_(new Date()).toISOString() ? snap : null;
 }
 
+// School closure markers in the source sheet determine which days actually
+// have teaching. Keep the raw parsed grid in cache; derive a separate
+// publication view without altering the source spreadsheet or colour legend.
+function teachingWeek_(parsed) {
+  const closed = new Set((parsed.holidayDays || []).filter(day =>
+    ['MON', 'TUE', 'WED', 'THU', 'FRI'].includes(day)));
+  return {
+    ...parsed,
+    classes: (parsed.classes || []).filter(c => !closed.has(c.day)),
+    holidayExcludedCount: (parsed.classes || []).filter(c => closed.has(c.day)).length
+  };
+}
+
 function buildWeek_(offset, weeks, teachers, mapKey) {
   const target = mondayOf_(new Date());
   target.setDate(target.getDate() + 7 * offset);
@@ -195,14 +208,15 @@ function buildWeek_(offset, weeks, teachers, mapKey) {
     parsed = parseWeek_(week.id);
     putBig_(key, JSON.stringify(parsed), CACHE_SECONDS);
   }
+  const published = teachingWeek_(parsed);
   return {
     found: true,
     mondayIso: week.monday.toISOString(),
     mondayLabel: fmtDate_(week.monday),
     title: week.title,
     teachers: teachers,
-    ...parsed,                       // classes, rooms, slots
-    validation: validateWeek_(parsed),
+    ...published, // closure-day lessons excluded; original parsed cache is retained
+    validation: validateWeek_(published),
   };
 }
 
@@ -657,23 +671,32 @@ function attachSharedChanges_(weeks) {
     const props=PropertiesService.getScriptProperties();
     (weeks||[]).forEach(week=>{
       week.changeEvents=[];
-      if(!week.found||!Array.isArray(week.classes)||!week.classes.length) return;
+      if(!week.found||!Array.isArray(week.classes)) return;
+      // Do not wipe history for an unexpectedly empty timetable. A fully
+      // marked school-closure week is intentionally empty and is safe to sync.
+      if(!week.classes.length&&(week.holidayDays||[]).length<5) return;
+      const closed=new Set(week.holidayDays||[]);
+      // A newly marked holiday must NOT be reported as every lesson "Removed".
+      // Drop previously captured classes and events for closed days, including
+      // any saved prior to this source file being marked FESTIVO.
       // A damaged record (e.g. an interrupted write) would otherwise fail on
       // every refresh forever. Start a fresh baseline instead.
       let prior=null;
       try { prior=readChangeHistory_(props,week.mondayIso); }
       catch (err) { console.warn('Resetting change history: '+(err.message||err)); }
-      const last=prior?prior.last:[];
+      const last=prior?prior.last.filter(p=>!closed.has(p.day)):[];
       const current=provenTeacherLessons_(week.classes,last);
       const newEvents=prior?diffTeacherLessons_(last,current):[];
-      const events=prior?prior.events.slice(-249):[];
+      const events=prior?prior.events.filter(e=>
+        !closed.has((e.current||e.previous||{}).day)).slice(-249):[];
       let nextId=prior?Number(prior.nextId||1):1;
       newEvents.forEach(event=>{
         event.id=String(week.mondayIso).slice(0,10)+':'+(nextId++);
         events.push(event);
       });
       const trimmed=events.slice(-250);
-      if(!prior||newEvents.length||JSON.stringify(last)!==JSON.stringify(current))
+      if(!prior||newEvents.length||JSON.stringify(prior.last)!==JSON.stringify(current)||
+          JSON.stringify(prior.events)!==JSON.stringify(trimmed))
         writeChangeHistory_(props,week.mondayIso,{last:current,events:trimmed,nextId:nextId});
       week.changeEvents=trimmed;
     });
@@ -768,9 +791,11 @@ function syncActiveColours_(parsedWeeks, discoveredWeeks) {
       return false;
     };
     if (!current || !current.found || !Array.isArray(current.classes) ||
-        !current.classes.length) return pause('current week unavailable or empty');
+        (!current.classes.length && (current.holidayDays||[]).length!==5))
+      return pause('current week unavailable or empty');
     if (following && following.found &&
-        (!Array.isArray(following.classes) || !following.classes.length))
+        (!Array.isArray(following.classes) ||
+          (!following.classes.length && (following.holidayDays||[]).length!==5)))
       return pause('following week unreadable or empty');
     if (following && !following.found && previouslyIncluded[following.mondayIso])
       return pause('a previously available following week has disappeared');
@@ -778,7 +803,7 @@ function syncActiveColours_(parsedWeeks, discoveredWeeks) {
     const included = [current].concat(following && following.found ? [following] : []);
     const rows = activeColourRows_(included);
     // Do not publish a vanished/empty result after a parser or source failure.
-    if (!rows.length) return pause('no lesson colours detected');
+    if (!rows.length) return pause('school closed — no active lesson colours');
     const oldRows = Math.max(0, sh.getLastRow() - 1);
     const clearRows = Math.max(oldRows, rows.length);
     if (clearRows) {
@@ -1079,7 +1104,8 @@ function checkNewColours_() {
     .filter(w => sameDay_(w.monday, thisMon) || sameDay_(w.monday, nextMon))
     .forEach(w => {
       const parsed = parseWeek_(w.id);           // logs new colours to Colours
-      parsed.classes.filter(c => !c.teacher && !c.ignored &&
+      const closed = new Set(parsed.holidayDays || []);
+      parsed.classes.filter(c => !closed.has(c.day) && !c.teacher && !c.ignored &&
         c.status !== 'uncertain').forEach(c =>
         currentlyUnassigned.add(String(c.colour || '').toLowerCase()));
     });
@@ -1130,7 +1156,9 @@ function icsFeed_(teacher) {
   snap.weeks.filter(w => w.found).forEach(w => {
     const monday = new Date(w.mondayIso);
     // Never add cancelled / unconfirmed blocks to a teacher's confirmed calendar.
-    w.classes.filter(c => c.teacher === teacher && c.status !== 'uncertain').forEach(c => {
+    const closed = new Set(w.holidayDays || []);
+    w.classes.filter(c => c.teacher === teacher && c.status !== 'uncertain' &&
+      !closed.has(c.day)).forEach(c => {
       const day = new Date(monday);
       day.setDate(day.getDate() + DAYS.indexOf(c.day));
       const at = t => { const [h, m] = t.split(':').map(Number);
