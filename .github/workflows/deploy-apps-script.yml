@@ -49,6 +49,7 @@ jobs:
           node tests/teacher-home.test.cjs
           node tests/appearance.test.cjs
           node tests/visual-polish.test.cjs
+          node tests/layout-mode.test.cjs
           node tests/hardening.test.cjs
 
       - name: Install version-pinned official clasp CLI
