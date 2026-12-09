@@ -104,14 +104,16 @@ assert.match(active.body,/GALISTEO/);
 assert.match(active.body,/08:00–09:30/);
 assert.match(active.body,/Up next/);
 assert.match(active.body,/C1 64/);
-assert.match(active.body,/No new changes to review this week/);
+assert.doesNotMatch(active.body,/No new changes to review this week/,
+  'Home should omit an empty change summary after a successful refresh');
 assert.match(active.body,/Today’s lessons/);
 assert.match(active.body,/Existing daily overview/);
 assert.doesNotMatch(active.body,/NEXT WEEK/,'next week must not outrank a nearer lesson');
 assert.doesNotMatch(active.body,/OTHER/,'another teacher lesson must never appear');
 
 const after=renderAt('2026-12-09','09:30');
-assert.match(after.body,/Not teaching now/);
+assert.doesNotMatch(after.body,/Not teaching now/,
+  'Idle text should not compete with the upcoming lesson');
 assert.match(after.body,/Up next/);
 assert.match(after.body,/C1 64/);
 assert.doesNotMatch(after.body,/<span class="eyebrow">Teaching now<\/span>/);
@@ -137,7 +139,10 @@ assert.match(weekend.summary,/Weekend/);
 const greenOnly={...week,holidayDays:[],classes:[
   classOf('WED','B2 65','17:30','18:30','uncertain')]};
 const green=renderAt('2026-12-09','17:30',{res:greenOnly});
-assert.match(green.body,/No confirmed classes today/);
+assert.match(green.summary,/No confirmed classes today/,
+  'The subtitle communicates an empty confirmed schedule once');
+assert.doesNotMatch(green.body,/No confirmed classes today/,
+  'No repeated empty-state message underneath the pending lesson');
 assert.match(green.body,/lesson needs confirmation/);
 assert.doesNotMatch(green.body,/<span class="eyebrow">Teaching now<\/span>/);
 

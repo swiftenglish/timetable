@@ -30,4 +30,5 @@ jobs:
           node tests/teaching-freshness.test.cjs
           node tests/teacher-home.test.cjs
           node tests/appearance.test.cjs
+          node tests/visual-polish.test.cjs
           node tests/hardening.test.cjs
