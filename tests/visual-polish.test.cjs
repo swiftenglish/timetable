@@ -77,7 +77,11 @@ assert.match(html,/<details class="source-details" id="sourceDetails" hidden>/);
 assert.match(html,/<p id="sourceStatus" class="source-status" hidden><\/p>/);
 assert.match(html, /\$\('sourceDetails'\)\.hidden = view !== 'checks'/);
 assert.doesNotMatch(html,/No new changes to review this week\./);
-assert.doesNotMatch(html,/Not teaching now/);
+const homeStart=html.indexOf('  function renderToday(');
+const homeEnd=html.indexOf('  function renderDayOverview(',homeStart);
+assert.ok(homeStart>0&&homeEnd>homeStart);
+assert.doesNotMatch(html.slice(homeStart,homeEnd),/Not teaching now/,
+  'Home should not show a redundant idle state; expanded day details may describe an empty classroom');
 assert.match(html,/Changes not checked — showing saved timetable\./);
 assert.match(html,/view === 'today' \? 'Today' : 'My timetable'/);
 assert.equal((html.match(/No confirmed classes today/g)||[]).length,1,
