@@ -121,6 +121,7 @@ const listing=vm.runInNewContext(html.slice(from,to)+
   '\nrenderWeek(__res, __mine); ({html:out.innerHTML,subtitle:$("sub").textContent});',{
   __res:{...raw,mondayIso},
   __mine:visible,
+  isUncertain:c=>c.status==='uncertain',
   DAYS:[['MON','Monday'],['TUE','Tuesday'],['WED','Wednesday'],
     ['THU','Thursday'],['FRI','Friday']],
   $:()=>subtitle,out:outputElement,sel:{value:'Andrew'},weekMode:'list',
