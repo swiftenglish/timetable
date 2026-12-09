@@ -513,17 +513,25 @@
     return JSON.stringify([c.day, c.start, c.end, String(c.room || '').trim(),
       !!c.offsite, !!c.online, code]);
   }
+  function isSchoolClosedDay(res, day) {
+    return Array.isArray(res.holidayDays) && res.holidayDays.includes(day);
+  }
+  function closedDayCard() {
+    return '<div class="school-closed"><strong>School closed — No lessons</strong>' +
+      '<span>Marked FESTIVO / school closure in the original timetable.</span></div>';
+  }
   function teacherLessons(res, me) {
-    const direct = res.classes.filter(c => c.teacher === me);
+    const open = c => !isSchoolClosedDay(res, c.day);
+    const direct = res.classes.filter(c => c.teacher === me && open(c));
     // The server can recognise an exact previously confirmed class on any
     // device. It never guesses the owner of an ambiguous green lesson.
     const sharedGreen = res.classes.filter(c =>
-      isUncertain(c) && !c.teacher && c.previousTeacher === me)
+      isUncertain(c) && !c.teacher && c.previousTeacher === me && open(c))
       .map(c => ({...c, teacher:me, matchedFromPrevious:true, matchedFromServer:true}));
     const previous = previousLessons(res, me);
     if (!previous) return direct.concat(sharedGreen);
     const green = res.classes.filter(c => isUncertain(c) && !c.teacher &&
-      !c.previousTeacher);
+      !c.previousTeacher && open(c));
     const counts = new Map();
     green.forEach(c => counts.set(lessonIdentity(c), (counts.get(lessonIdentity(c)) || 0) + 1));
     const teachers = Array.isArray(res.teachers) ? res.teachers : [];
@@ -553,7 +561,8 @@
       // Acknowledgements stay on this device until staff authentication exists.
       const acknowledged = seenEvents(res, me);
       d.serverEvents = res.changeEvents.filter(e => e.teacher === me &&
-        e.id && !acknowledged.has(e.id));
+        e.id && !acknowledged.has(e.id) &&
+        !isSchoolClosedDay(res, (e.current || e.previous || {}).day));
       d.serverEvents.forEach(e => {
         if (e.kind === 'Removed' && e.previous) {
           d.removed.push({...e.previous, removed:true});
@@ -573,7 +582,7 @@
       store.set(k, JSON.stringify(mine.map(storedClass)));
       return d;
     }
-    const left = prev.slice(), unmatched = [];
+    const left = prev.filter(p => !isSchoolClosedDay(res, p.day)), unmatched = [];
     mine.forEach(c => {
       const i = left.findIndex(p => sig(p) === sig(c));
       i > -1 ? left.splice(i, 1) : unmatched.push(c);
@@ -667,7 +676,8 @@
     const res = data[offset], me = sel.value;
     if (!res || !me || !isFresh) return;
     if (Array.isArray(res.changeEvents)) {
-      const allIds = res.changeEvents.filter(e => e.teacher === me && e.id)
+      const allIds = res.changeEvents.filter(e => e.teacher === me && e.id &&
+          !isSchoolClosedDay(res, (e.current || e.previous || {}).day))
         .map(e => e.id);
       store.set(seenEventsKey(res, me), JSON.stringify(
         [...new Set([...seenEvents(res, me), ...allIds])].slice(-300)));
@@ -759,7 +769,9 @@
           .map(p => Object.assign({ removed: true }, p))));
         return '<section class="day' + (d.toDateString() === today ? ' is-today' : '') + '">' +
           '<h2>' + name + ' ' + d.getDate() + '</h2>' +
-          (list.length ? list.map(c => row(c, '', ch.marks.get(c))).join('') : '<p class="empty">No classes</p>') + '</section>';
+          (isSchoolClosedDay(res, key) ? closedDayCard() :
+            list.length ? list.map(c => row(c, '', ch.marks.get(c))).join('') :
+            '<p class="empty">No classes</p>') + '</section>';
       }).join('');
   }
 
@@ -767,7 +779,8 @@
   // A five-column, vertically timed week. Lesson positions are calculated from
   // the actual class times, not pre-set timetable periods.
   function renderWeekCalendar(res, mine, changes) {
-    if (!mine.length) return '<p class="status">No lessons scheduled this week.</p>';
+    if (!mine.length && !(res.holidayDays || []).length)
+      return '<p class="status">No lessons scheduled this week.</p>';
     const first = Math.max(0, Math.floor(Math.min(8 * 60, ...mine.map(c => toMins(c.start))) / 30) * 30);
     const last = Math.min(24 * 60, Math.ceil(Math.max(18 * 60, ...mine.map(c => toMins(c.end))) / 30) * 30);
     const pxPerMin = 1.05, totalHeight = (last - first) * pxPerMin;
@@ -775,8 +788,10 @@
     const headings = DAYS.map(([key, name], i) => {
       const date = dayDate(res, i);
       return '<div class="cal-heading' + (date.toDateString() === today ? ' is-today' : '') +
+        (isSchoolClosedDay(res, key) ? ' is-closed' : '') +
         '"><strong>' + name.slice(0, 3) + ' ' + date.getDate() + '</strong>' +
-        '<small>' + (date.toDateString() === today ? 'Today' : name) + '</small></div>';
+        '<small>' + (isSchoolClosedDay(res, key) ? 'Closed' :
+          date.toDateString() === today ? 'Today' : name) + '</small></div>';
     }).join('');
     const ticks = [];
     for (let mins = first; mins <= last; mins += 60) {
@@ -838,8 +853,10 @@
           '</span></button>';
       }).join('');
       return '<div class="cal-lane' + (dayDate(res, i).toDateString() === today ? ' is-today' : '') +
+        (isSchoolClosedDay(res, key) ? ' is-closed' : '') +
         '" style="height:' + totalHeight + 'px">' +
-        (events || '<span class="cal-empty">No lessons</span>') + '</div>';
+        (isSchoolClosedDay(res, key) ? '<span class="cal-closed">School closed</span>' :
+          events || '<span class="cal-empty">No lessons</span>') + '</div>';
     }).join('');
     return '<div class="calendar-intro">Lessons are positioned by time; blank spaces are free periods.</div>' +
       '<div class="calendar-scroll" tabindex="0" role="region" aria-label="Five-day timetable, horizontally scrollable">' +
@@ -863,6 +880,13 @@
       return;
     }
     const [key, name] = DAYS[idx];
+    if (isSchoolClosedDay(res, key)) {
+      $('sub').textContent = name + ' ' + now.getDate() + ' · School closed';
+      out.innerHTML = '<section class="feature"><span class="eyebrow">School holiday</span>' +
+        '<h2>School closed — No lessons</h2>' +
+        '<p>This day is marked FESTIVO / school closure in the timetable.</p></section>';
+      return;
+    }
     const ch = changesFor(res, sel.value, mine);
     const list = byStart(mine.filter(c => c.day === key));
     const confirmed = list.filter(c => !isUncertain(c));
@@ -952,6 +976,12 @@
       return;
     }
     const v = res.validation, stats = v.stats || {};
+    const closedNames = DAYS.filter(([day]) => isSchoolClosedDay(res, day))
+      .map(([,name]) => name);
+    const closureNotice = closedNames.length ?
+      '<div class="school-closed"><strong>School closure: ' + esc(closedNames.join(', ')) +
+      '</strong><span>Lessons on marked days are excluded from schedules, totals, ' +
+      'free-room availability and calendar exports. Source sheet entries remain unchanged.</span></div>' : '';
     // Keep older Apps Script deployments readable during rollout. They marked
     // every green lesson as a warning; the new backend reports status separately.
     const rawChecks = Array.isArray(v.issues) ? v.issues : [];
@@ -975,7 +1005,7 @@
       ['Warnings', warnings],
       ['Class blocks', stats.total || 0]
     ];
-    let html = '<section class="check-summary"><h2>' + headline + '</h2>' +
+    let html = closureNotice + '<section class="check-summary"><h2>' + headline + '</h2>' +
       '<p>Automated checks for the selected week. Review warnings against the original spreadsheet.</p>' +
       '<div class="check-numbers">' + numbers.map(([label, number]) =>
         '<div><strong>' + number + '</strong><span>' + label + '</span></div>').join('') +
@@ -1048,6 +1078,12 @@
       out.innerHTML = '<p class="status">No time slots available for this week.</p>'; return;
     }
     const day = $('rDay').value, t = toMins($('rTime').value);
+    if (isSchoolClosedDay(res, day)) {
+      $('sub').textContent = 'School closed';
+      out.innerHTML = closedDayCard() +
+        '<p class="check-note">Room availability is not offered for school closure days.</p>';
+      return;
+    }
     const duration = Number($('rDuration').value) || 30;
     const end = t + duration;
     const close = toMins(res.slots[res.slots.length - 1]) + 30;
