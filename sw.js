@@ -1,7 +1,7 @@
 /* Swift English timetable: offline application shell, v1.
    The timetable data itself is stored by index.html in localStorage.
    Do not cache or intercept the Google Apps Script API. */
-const SHELL_CACHE = 'swift-timetable-shell-2026-12-compact';
+const SHELL_CACHE = 'swift-timetable-shell-2026-12-freshness';
 const SHELL_FILES = [
   './index.html',
   './manifest.json',
