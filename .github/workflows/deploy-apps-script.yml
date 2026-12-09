@@ -45,6 +45,7 @@ jobs:
           node tests/clasp-release.test.cjs
           node tests/holiday-health.test.cjs
           node tests/holiday-publication.test.cjs
+          node tests/teaching-freshness.test.cjs
           node tests/hardening.test.cjs
 
       - name: Install version-pinned official clasp CLI

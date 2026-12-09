@@ -503,6 +503,13 @@
     font-weight: 400;
   }
   .next-lesson strong { font-size: 14px; }
+  .source-status {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+    margin: 0;
+  }
+  .source-status.warn { color: var(--chg); }
   @media (max-width: 700px) {
     .wrap, .wrap.wide { padding-top: calc(7px + env(safe-area-inset-top,0px)); }
     .logo { display: inline-flex; align-items: center; margin: 0; }
@@ -616,6 +623,7 @@
       <button data-week="0" aria-pressed="true">This week<small>&nbsp;</small></button>
       <button data-week="1" aria-pressed="false">Next week<small>&nbsp;</small></button>
     </div>
+    <p id="sourceStatus" class="source-status" role="status" aria-live="polite" hidden></p>
 <div class="week-display" id="weekDisplay" role="group" aria-label="Weekly timetable layout">
       <span>Week layout</span>
       <div class="display-buttons">
@@ -722,20 +730,62 @@
   let loading = null, isFresh = false, requestError = false;
   let lastCheckedAt = Number(store.get('lastCheckedAt') || 0);
   function checkedLabel() {
-    if (!lastCheckedAt) return 'No saved update time';
+    if (!Number.isFinite(lastCheckedAt) || lastCheckedAt <= 0)
+      return 'No saved update time';
     const d = new Date(lastCheckedAt);
     const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
     return 'Last checked ' + (d.toDateString() === new Date().toDateString() ? 'today' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) + ' at ' + time;
   }
+  // A successful HTTP fetch and an actual source-sheet edit are different
+  // events. Show both timestamps, rather than describing a cached response
+  // from Apps Script as a new change to the original Google Sheet.
+  function sourceTimeLabel(ms) {
+    const n = Number(ms);
+    if (!Number.isFinite(n) || n < Date.UTC(2020, 0, 1) ||
+        n > Date.now() + 86400000) return '';
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Madrid', day: 'numeric', month: 'short',
+      hour: '2-digit', minute: '2-digit'
+    }).format(new Date(n));
+  }
+  function updateSourceStatus() {
+    const node = $('sourceStatus');
+    if (!node) return;
+    const week = data[offset];
+    if (!week || !week.found) {
+      node.hidden = true;
+      return;
+    }
+    const edited = sourceTimeLabel(week.sourceModifiedAt);
+    const scanned = sourceTimeLabel(week.sourceCheckedAt);
+    node.hidden = false;
+    node.textContent = (edited ? 'Sheet edited ' + edited :
+      'Sheet edit time unavailable') +
+      (scanned ? ' · Source checked ' + scanned : ' · Source check time unavailable') +
+      ' (Madrid)';
+    // Refresh triggers deliberately pause overnight. A delayed source scan
+    // merits attention during school hours, not a false alarm at 02:00.
+    const hour = Number(new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23'
+    }).format(new Date()));
+    const age = Date.now() - Number(week.sourceCheckedAt);
+    const late = scanned && age > 30 * 60000 && hour >= 7 && hour < 22;
+    node.classList.toggle('warn', !!late);
+    if (late) node.textContent += ' · Source sync delayed';
+  }
   function updateSyncStatus() {
     const offline = !navigator.onLine;
+    const outdated = isFresh && lastCheckedAt > 0 &&
+      Date.now() - lastCheckedAt > 15 * 60000;
     const label = offline ? (data[0] ? 'Offline · saved timetable' : 'Offline')
       : loading ? 'Checking for timetable updates…'
       : requestError ? (data[0] ? 'Unable to update · saved timetable' : 'Unable to connect')
+      : outdated ? 'Update overdue · ' + checkedLabel()
       : isFresh ? checkedLabel() : (data[0] ? 'Saved copy · ' + checkedLabel() : 'Waiting for timetable…');
     $('syncStatus').textContent = label;
-    $('syncBar').classList.toggle('warn', offline || requestError || !isFresh);
+    $('syncBar').classList.toggle('warn', offline || requestError || !isFresh || outdated);
     $('refreshBtn').disabled = !!loading || offline;
+    updateSourceStatus();
   }
   function load() {
     if (data[offset]) return render();
@@ -1037,6 +1087,7 @@
   function render() {
     const res = data[offset];
     if (!res) return;
+    updateSourceStatus();
     $('weeks').hidden = view === 'today';
     sel.hidden = view === 'rooms';
     $('roomPick').hidden = view !== 'rooms';
@@ -1080,29 +1131,19 @@
       out.innerHTML = changeSummary(ch) + renderWeekCalendar(res, mine, ch);
       return;
     }
-    // On the current teaching week, surface the next confirmed lesson before
-    // the long list. Never treat a closure or an uncertain block as teaching.
+    // The current lesson remains visible until its actual end. When nothing
+    // is in progress, show only the next *confirmed* future lesson.
     let upcoming = '';
     if (typeof offset !== 'undefined' && offset === 0) {
-      const now = new Date();
-      const lessons = confirmed.filter(c => {
-        const i = DAYS.findIndex(([day]) => day === c.day);
-        if (i < 0 || isSchoolClosedDay(res, c.day)) return false;
-        const d = dayDate(res, i);
-        const [h, m] = c.start.split(':').map(Number);
-        d.setHours(h, m, 0, 0);
-        return d.getTime() >= now.getTime();
-      }).sort((a, b) => {
-        const ai = DAYS.findIndex(([day]) => day === a.day);
-        const bi = DAYS.findIndex(([day]) => day === b.day);
-        return ai - bi || toMins(a.start) - toMins(b.start);
-      });
-      if (lessons.length) {
-        const next = lessons[0];
-        const dayName = (DAYS.find(([day]) => day === next.day) || ['', next.day])[1];
-        upcoming = '<p class="next-lesson"><span>Up next</span><strong>' +
-          esc(next.code) + '</strong> · ' + esc(dayName) + ' ' + esc(next.start) +
-          ' · ' + esc(classPlace(next)) + '</p>';
+      const active = teachingHighlight(res, confirmed, new Date());
+      if (active) {
+        const lesson = active.lesson;
+        const when = active.kind === 'now' ? 'Until ' + esc(lesson.end) :
+          esc(active.dayName) + ' ' + esc(lesson.start) + '–' + esc(lesson.end);
+        upcoming = '<p class="next-lesson"><span>' +
+          (active.kind === 'now' ? 'Teaching now' : 'Up next') +
+          '</span><strong>' + esc(lesson.code) + '</strong> · ' + when +
+          ' · ' + esc(classPlace(lesson)) + '</p>';
       }
     }
     out.innerHTML = upcoming + changeSummary(ch) +
@@ -1473,6 +1514,29 @@
 
   // ---------- helpers ----------
   function classPlace(c) { return c.offsite ? 'Offsite' : c.online ? 'Online' : c.room ? 'Room ' + c.room : ''; }
+  function teachingHighlight(res, confirmed, now) {
+    const when = now.getTime();
+    const lessons = (confirmed || []).flatMap(lesson => {
+      const dayIndex = DAYS.findIndex(([day]) => day === lesson.day);
+      if (dayIndex < 0 || isSchoolClosedDay(res, lesson.day) ||
+          isUncertain(lesson)) return [];
+      const start = dayDate(res, dayIndex);
+      const end = dayDate(res, dayIndex);
+      const [startHour, startMinute] = String(lesson.start || '').split(':').map(Number);
+      const [endHour, endMinute] = String(lesson.end || '').split(':').map(Number);
+      if (![startHour, startMinute, endHour, endMinute].every(Number.isFinite))
+        return [];
+      start.setHours(startHour, startMinute, 0, 0);
+      end.setHours(endHour, endMinute, 0, 0);
+      if (end <= start) return [];
+      return [{lesson, dayName: DAYS[dayIndex][1],
+        start: start.getTime(), end: end.getTime()}];
+    }).sort((a, b) => a.start - b.start);
+    const current = lessons.find(c => c.start <= when && when < c.end);
+    if (current) return {...current, kind: 'now'};
+    const next = lessons.find(c => c.start > when);
+    return next ? {...next, kind: 'next'} : null;
+  }
   function dayDate(res, i) { const d = new Date(res.mondayIso); d.setDate(d.getDate() + i); return d; }
   function byStart(list) { return list.slice().sort((a, b) => toMins(a.start) - toMins(b.start)); }
   function toMins(t) { const [h, m] = t.split(':').map(Number); return h * 60 + m; }
@@ -1480,7 +1544,14 @@
   function fmtHours(m) { const h = m / 60; return (Number.isInteger(h) ? h : h.toFixed(1).replace('.', ',')) + ' h'; }
   function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
 
-  setInterval(() => { if (view === 'today') render(); updateSyncStatus(); }, 60000);
+  setInterval(() => {
+    // At a lesson start/end the summary changes without waiting for an API
+    // refresh. Avoid rerendering the horizontal calendar while scrolling.
+    if (view === 'today' ||
+        (view === 'week' && weekMode === 'list' && offset === 0))
+      render();
+    updateSyncStatus();
+  }, 60000);
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
