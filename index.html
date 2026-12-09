@@ -469,6 +469,110 @@
     .wrap, .wrap.wide { padding-left: 12px; padding-right: 12px; }
     .views button { font-size: 12px; }
   }
+
+  /* Compact mobile reading mode: timetable content takes priority. */
+  .school-closed {
+    margin: 0;
+    padding: 8px 0 10px 12px;
+    background: transparent;
+    border: 0;
+    border-left: 2px solid var(--muted);
+    border-radius: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .school-closed span {
+    display: inline;
+    margin: 0;
+    font-size: inherit;
+    color: inherit;
+  }
+  .next-lesson {
+    padding: 10px 12px;
+    margin: 10px 0 17px;
+    border-left: 3px solid var(--mine);
+    background: var(--now);
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .next-lesson span {
+    display: inline;
+    margin-right: 10px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .next-lesson strong { font-size: 14px; }
+  @media (max-width: 700px) {
+    .wrap, .wrap.wide { padding-top: calc(7px + env(safe-area-inset-top,0px)); }
+    .logo { display: inline-flex; align-items: center; margin: 0; }
+    .logo img { height: 29px; }
+    .brand-label { display: none; }
+    .syncbar { margin: 8px 0 10px; font-size: 11px; }
+    .syncbar button { padding: 5px 0; font-size: 12px; }
+    header { gap: 7px; }
+    h1 { font-size: 18px; line-height: 1.2; margin: 0; }
+    .sub { font-size: 12px; line-height: 1.4; }
+    select#teacher { padding: 8px 10px; min-height: 42px; }
+    .linkbtn#calBtn {
+      font-size: 12px;
+      min-height: 29px;
+      padding: 2px 0;
+      text-decoration-thickness: 1px;
+      width: max-content;
+    }
+    .weeks {
+      gap: 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .weeks button {
+      background: transparent;
+      min-height: 48px;
+      padding: 7px 8px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      box-shadow: none !important;
+      font-size: 14px;
+    }
+    .weeks button[aria-pressed="true"] { border-color: var(--mine); }
+    .weeks button small { font-size: 11px; margin-top: 1px; }
+    .week-display { margin: 5px 0 0; }
+    .week-display > span { display: none; }
+    .display-buttons {
+      margin-left: auto;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      gap: 3px;
+    }
+    .display-buttons button {
+      min-height: 34px;
+      padding: 5px 12px;
+      font-size: 12px;
+      border-radius: 4px;
+    }
+    .views {
+      bottom: calc(4px + env(safe-area-inset-bottom,0px));
+      left: 8px; right: 8px;
+      border: 1px solid var(--line);
+      padding: 2px;
+      box-shadow: 0 2px 11px #00000014;
+    }
+    .views button {
+      min-height: 46px;
+      font-size: 12px;
+      padding: 7px 2px;
+    }
+    .wrap, .wrap.wide {
+      padding-bottom: calc(72px + env(safe-area-inset-bottom,0px));
+    }
+    .day { margin-top: 13px; }
+    .day h2 { font-size: 14px; margin-bottom: 3px; }
+    .cls, .cls:first-of-type { padding: 11px 0; }
+    .school-closed { padding: 6px 0 7px 12px; }
+    .next-lesson { margin-top: 10px; }
+  }
 </style>
 </head>
 <body>
@@ -495,7 +599,7 @@
   </div>
 
   <header>
-    <h1 id="title">Your timetable</h1>
+    <h1 id="title">My timetable</h1>
     <div class="sub" id="sub"></div>
     <select id="teacher" aria-label="Your name"><option value="">Choose your name</option></select>
     <button type="button" class="linkbtn" id="calBtn" hidden>Subscribe to calendar</button>
@@ -732,8 +836,7 @@
     return Array.isArray(res.holidayDays) && res.holidayDays.includes(day);
   }
   function closedDayCard() {
-    return '<div class="school-closed"><strong>School closed — No lessons</strong>' +
-      '<span>Marked FESTIVO / school closure in the original timetable.</span></div>';
+    return '<p class="school-closed"><span>School closed — No lessons</span></p>';
   }
   function teacherLessons(res, me) {
     const open = c => !isSchoolClosedDay(res, c.day);
@@ -948,7 +1051,7 @@
     }
 
     const me = sel.value;
-    $('title').textContent = me || 'Your timetable';
+    $('title').textContent = 'My timetable';
     $('calBtn').hidden = !me || !APP_URL;
     if (!me) $('calPanel').hidden = true;
     if (!me) { $('sub').textContent = ''; out.innerHTML = '<p class="status">Choose your name to see your classes.</p>'; return; }
@@ -977,7 +1080,32 @@
       out.innerHTML = changeSummary(ch) + renderWeekCalendar(res, mine, ch);
       return;
     }
-    out.innerHTML = changeSummary(ch) +
+    // On the current teaching week, surface the next confirmed lesson before
+    // the long list. Never treat a closure or an uncertain block as teaching.
+    let upcoming = '';
+    if (offset === 0) {
+      const now = new Date();
+      const lessons = confirmed.filter(c => {
+        const i = DAYS.findIndex(([day]) => day === c.day);
+        if (i < 0 || isSchoolClosedDay(res, c.day)) return false;
+        const d = dayDate(res, i);
+        const [h, m] = c.start.split(':').map(Number);
+        d.setHours(h, m, 0, 0);
+        return d.getTime() >= now.getTime();
+      }).sort((a, b) => {
+        const ai = DAYS.findIndex(([day]) => day === a.day);
+        const bi = DAYS.findIndex(([day]) => day === b.day);
+        return ai - bi || toMins(a.start) - toMins(b.start);
+      });
+      if (lessons.length) {
+        const next = lessons[0];
+        const dayName = (DAYS.find(([day]) => day === next.day) || ['', next.day])[1];
+        upcoming = '<p class="next-lesson"><span>Up next</span><strong>' +
+          esc(next.code) + '</strong> · ' + esc(dayName) + ' ' + esc(next.start) +
+          ' · ' + esc(classPlace(next)) + '</p>';
+      }
+    }
+    out.innerHTML = upcoming + changeSummary(ch) +
       DAYS.map(([key, name], i) => {
         const d = dayDate(res, i);
         const list = byStart(mine.filter(c => c.day === key).concat(ch.removed.filter(p => p.day === key)
