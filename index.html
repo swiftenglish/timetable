@@ -421,13 +421,17 @@
   // A web page cannot override this browser preference; explain it only when
   // a touch phone is given a desktop-scale layout viewport.
   function checkPhoneViewport() {
+    const notice = $('desktopSiteNote');
+    if (!notice || !window.screen || !window.matchMedia || !document.documentElement)
+      return; // Also supports stripped-down/offline hosts and test environments.
     const screenWidth = Math.min(window.screen.width, window.screen.height);
     const isPhone = window.matchMedia('(pointer: coarse)').matches && screenWidth <= 700;
     const tooWide = document.documentElement.clientWidth > screenWidth * 1.4;
-    $('desktopSiteNote').hidden = !(isPhone && tooWide &&
+    notice.hidden = !(isPhone && tooWide &&
       store.get('dismissDesktopSite') !== 'yes');
   }
-  $('dismissDesktopSite').onclick = () => {
+  const dismissPhoneNotice = $('dismissDesktopSite');
+  if (dismissPhoneNotice) dismissPhoneNotice.onclick = () => {
     store.set('dismissDesktopSite', 'yes');
     $('desktopSiteNote').hidden = true;
   };
