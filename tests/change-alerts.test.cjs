@@ -34,7 +34,8 @@ class MockElement {
   showModal() {}
   get selectedOptions() { return this.options.filter(o => o.value === this.value); }
 }
-function start({previous = [previousClass], current = [greenClass], otherPrevious = null, sharedEvents = null} = {}) {
+function start({previous = [previousClass], current = [greenClass], otherPrevious = null,
+  sharedEvents = null, startInWeek = true} = {}) {
   const storage = new Map([['tipHome', 'done'], ['teacher', 'Alice']]);
   if (previous !== null) storage.set('seen:Alice:' + monday, JSON.stringify(previous));
   if (otherPrevious) storage.set('seen:Bob:' + monday, JSON.stringify(otherPrevious));
@@ -98,6 +99,9 @@ function start({previous = [previousClass], current = [greenClass], otherPreviou
     Date: FixedDate
   });
   vm.runInContext(js, ctx);
+  // Most existing change-history checks target the full weekly timetable.
+  // The actual product now lands on Home, which is covered independently.
+  if (startInWeek) views.find(b => b.dataset.view === 'week').onclick();
   const helper = vm.runInContext('({render,teacherLessons,changesFor})', ctx);
   return {elements, views, week, response, storage, helper,
     async settle() { for (let i = 0; i < 20; i++) await Promise.resolve(); },
