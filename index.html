@@ -580,6 +580,61 @@
     .school-closed { padding: 6px 0 7px 12px; }
     .next-lesson { margin-top: 10px; }
   }
+
+  /* Teacher home: essential information first, without a second dashboard UI. */
+  .home-dashboard { display: grid; gap: 12px; }
+  .home-primary {
+    border-left: 3px solid var(--mine);
+    background: var(--now);
+    border-radius: 6px;
+    padding: 14px 16px;
+  }
+  .home-primary h2 {
+    font-size: 22px;
+    line-height: 1.25;
+    margin: 5px 0 6px;
+    overflow-wrap: anywhere;
+  }
+  .home-primary p { margin: 4px 0 0; font-size: 14px; }
+  .home-primary p:last-child { color: var(--muted); font-size: 13px; }
+  .home-idle {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    padding: 4px 0;
+  }
+  .home-next {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .home-next .eyebrow { display: block; margin-bottom: 5px; }
+  .home-next strong {
+    display: block; font-size: 18px; line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .home-next div span {
+    display: block; font-size: 14px; margin-top: 4px; color: var(--muted);
+  }
+  .home-next p { margin: 5px 0 0; color: var(--muted); font-size: 14px; }
+  .home-changes { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+  .home-changes h2 { font-size: 14px; margin: 0 0 5px; }
+  .home-changes p { color: var(--muted); margin: 0; font-size: 13px; }
+  .home-dashboard > .change-summary { margin: 0; }
+  .home-dashboard .day { margin-top: 3px; }
+  .home-empty { font-size: 14px; color: var(--muted); margin: 0; }
+  .home-overview {
+    padding: 10px 0; border-top: 1px solid var(--line);
+    font-size: 13px; color: var(--muted);
+  }
+  .home-overview summary { cursor: pointer; min-height: 44px; padding: 12px 0; }
+  .home-overview .day-overview { margin-top: 8px; }
+  @media (max-width: 700px) {
+    .home-dashboard { gap: 10px; }
+    .home-primary { padding: 12px 14px; }
+    .home-primary h2 { font-size: 21px; }
+    .home-next { padding: 9px 0 12px; }
+    .home-next strong { font-size: 17px; }
+  }
 </style>
 </head>
 <body>
@@ -595,8 +650,8 @@
     <button type="button" id="dismissDesktopSite">Dismiss</button>
   </div>
   <div class="views" role="group" aria-label="View">
-    <button data-view="week" aria-pressed="true">My week</button>
-    <button data-view="today" aria-pressed="false">Today</button>
+    <button data-view="today" aria-pressed="true">Home</button>
+    <button data-view="week" aria-pressed="false">My week</button>
     <button data-view="rooms" aria-pressed="false">Free rooms</button>
     <button data-view="checks" aria-pressed="false">Checks</button>
   </div>
@@ -667,7 +722,7 @@
   };
   const $ = id => document.getElementById(id);
   const sel = $('teacher'), out = $('out');
-  let view = 'week', offset = 0, data = {}, pending = {};
+  let view = 'today', offset = 0, data = {}, pending = {};
   // Android Chrome can be set to 'Desktop site' for a particular website.
   // A web page cannot override this browser preference; explain it only when
   // a touch phone is given a desktop-scale layout viewport.
@@ -1255,62 +1310,113 @@
     const hours = Math.floor(minutes / 60), mins = minutes % 60;
     return (hours ? hours + 'h' : '') + (mins ? (hours ? ' ' : '') + mins + 'm' : '');
   }
-  function renderToday(res, mine) {
-    const now = new Date(), idx = now.getDay() - 1;
-    if (idx < 0 || idx > 4) {
-      $('sub').textContent = '';
-      out.innerHTML = '<section class="feature"><span class="eyebrow">Enjoy your weekend</span>' +
-        '<h2>No classes today</h2><p>Open My week to see the timetable for the coming week.</p></section>';
-      return;
-    }
-    const [key, name] = DAYS[idx];
-    if (isSchoolClosedDay(res, key)) {
-      $('sub').textContent = name + ' ' + now.getDate() + ' · School closed';
-      out.innerHTML = '<section class="feature"><span class="eyebrow">School holiday</span>' +
-        '<h2>School closed — No lessons</h2>' +
-        '<p>This day is marked FESTIVO / school closure in the timetable.</p></section>';
-      return;
-    }
-    const ch = changesFor(res, sel.value, mine);
-    const list = byStart(mine.filter(c => c.day === key));
-    const confirmed = list.filter(c => !isUncertain(c));
-    const uncertainCount = list.length - confirmed.length;
-    const nowM = now.getHours() * 60 + now.getMinutes();
-    const current = confirmed.find(c => toMins(c.start) <= nowM && toMins(c.end) > nowM);
-    const next = confirmed.find(c => toMins(c.start) > nowM);
-    const remaining = confirmed.filter(c => toMins(c.end) > nowM).length;
-    $('sub').textContent = name + ' ' + now.getDate() +
-      (list.length ? ' · ' + remaining + ' of ' + confirmed.length + ' confirmed lessons remaining' +
-        (uncertainCount ? ' · ' + uncertainCount + ' to check' : '') : '');
-    let hero = '';
-    if (current || next) {
-      const c = current || next;
-      hero = '<section class="feature' + (current ? ' current' : '') + '">' +
-        '<span class="eyebrow">' + (current ? 'Teaching now' : 'Up next') + '</span>' +
-        '<h2>' + esc(c.code) + '</h2><div class="lead">' +
-        (current ? 'Ends in ' + durationText(toMins(c.end) - nowM) :
-          'Starts in ' + durationText(toMins(c.start) - nowM)) + '</div>' +
-        '<p class="detail">' + esc(c.start) + '–' + esc(c.end) + ' · ' +
-        esc(classPlace(c)) + '</p>' +
-        (c.notes ? '<p>' + esc(c.notes) + '</p>' : '') + '</section>';
-    } else {
-      hero = '<section class="feature"><span class="eyebrow">' + (confirmed.length ? 'All done' : 'Your day') +
-        '</span><h2>' + (confirmed.length ? 'Confirmed lessons finished' : 'No confirmed classes today') +
-        '</h2><p>' + (confirmed.length ? 'Your confirmed teaching day is complete.' : 'No confirmed lessons remain today.') +
-        '</p></section>';
-    }
-    out.innerHTML = changeSummary(ch) + hero +
-      (uncertainCount ? '<p class="uncertain-note">' + uncertainCount +
-        ' lesson block(s) marked cancelled / to confirm. These are not included in confirmed teaching hours.</p>' : '') +
-      renderDayOverview(confirmed, nowM) +
-      (list.length ? '<section class="day"><h2>Today’s lessons</h2>' +
-        list.map((c) => {
-          const s = toMins(c.start), e = toMins(c.end);
-          const state = e <= nowM ? 'past' : s <= nowM ? 'now' : c === next ? 'next' : '';
-          return row(c, state, ch.marks.get(c));
-        }).join('') + '</section>' : '');
+  // The home screen needs to find confirmed teaching across both published
+  // weeks, including weekends and holidays. It never uses tentative blocks.
+  function homeTeachingPlan(firstWeek, followingWeek, teacher, now) {
+    const classes = [];
+    [firstWeek, followingWeek].forEach(week => {
+      if (!week || !week.found || !week.mondayIso ||
+          !Array.isArray(week.classes)) return;
+      teacherLessons(week, teacher).forEach(c => {
+        if (isUncertain(c) || isSchoolClosedDay(week, c.day)) return;
+        const dayIndex = DAYS.findIndex(([day]) => day === c.day);
+        if (dayIndex < 0) return;
+        const start = dayDate(week, dayIndex);
+        const end = dayDate(week, dayIndex);
+        const [h1, m1] = String(c.start || '').split(':').map(Number);
+        const [h2, m2] = String(c.end || '').split(':').map(Number);
+        if (![h1, m1, h2, m2].every(Number.isFinite)) return;
+        start.setHours(h1, m1, 0, 0);
+        end.setHours(h2, m2, 0, 0);
+        if (end <= start) return;
+        if (end.getTime() <= now.getTime()) return;
+        classes.push({lesson:c, dayName:DAYS[dayIndex][1],
+          start:start.getTime(), end:end.getTime()});
+      });
+    });
+    classes.sort((a,b) => a.start-b.start || a.end-b.end);
+    const current = classes.find(c => c.start <= now.getTime()) || null;
+    const next = classes.find(c => c.start > now.getTime()) || null;
+    return {current, next};
   }
 
+  function renderToday(res, mine) {
+    const now = new Date();
+    const me = sel.value;
+    const dayIndex = now.getDay() - 1;
+    const today = dayIndex >= 0 && dayIndex < 5 ? DAYS[dayIndex] : null;
+    const closed = today && isSchoolClosedDay(res, today[0]);
+    const list = today && !closed ? byStart(mine.filter(c => c.day === today[0])) : [];
+    const confirmed = list.filter(c => !isUncertain(c));
+    const uncertainCount = list.length - confirmed.length;
+    const nowM = now.getHours()*60+now.getMinutes();
+    const plan = homeTeachingPlan(res, data[1], me, now);
+    const ch = changesFor(res, me, mine);
+    const dayLabel = today ? today[1] + ' ' + now.getDate() : 'Weekend';
+    $('sub').textContent = dayLabel +
+      (closed ? ' · School closed' : confirmed.length ?
+        ' · ' + confirmed.length + (confirmed.length === 1 ?
+          ' confirmed lesson' : ' confirmed lessons') : ' · No confirmed classes today');
+
+    let status;
+    if (closed) {
+      status = '<p class="home-idle">School closed — No lessons today</p>';
+    } else if (plan.current) {
+      const c = plan.current.lesson;
+      status = '<section class="home-primary" aria-label="Teaching now">' +
+        '<span class="eyebrow">Teaching now</span><h2>' + esc(c.code) + '</h2>' +
+        '<p><strong>' + esc(c.start) + '–' + esc(c.end) + '</strong> · ' +
+        esc(classPlace(c)) + '</p>' +
+        '<p>Ends in ' + durationText(Math.ceil((plan.current.end-now.getTime())/60000)) +
+        '</p></section>';
+    } else {
+      status = '<p class="home-idle">Not teaching now</p>';
+    }
+
+    let upcoming = '<section class="home-next" aria-label="Next confirmed lesson">' +
+      '<span class="eyebrow">Up next</span>';
+    if (plan.next) {
+      const n = plan.next, c = n.lesson;
+      const date = new Date(n.start);
+      upcoming += '<div><strong>' + esc(c.code) + '</strong>' +
+        '<span>' + esc(n.dayName) + ' ' + date.getDate() + ' · ' +
+        esc(c.start) + '–' + esc(c.end) + ' · ' +
+        esc(classPlace(c)) + '</span></div>';
+    } else {
+      upcoming += '<p>No further confirmed lessons in the available timetables.</p>';
+    }
+    upcoming += '</section>';
+
+    let changes;
+    if (!isFresh || requestError || !navigator.onLine) {
+      changes = '<section class="home-changes" aria-label="Timetable changes">' +
+        '<h2>Timetable changes</h2><p>Changes not checked — showing saved timetable.</p></section>';
+    } else if (ch.count) {
+      changes = changeSummary(ch);
+    } else {
+      changes = '<section class="home-changes" aria-label="Timetable changes">' +
+        '<h2>Timetable changes</h2><p>No new changes to review this week.</p></section>';
+    }
+
+    const uncertainty = uncertainCount ?
+      '<p class="uncertain-note">' + uncertainCount +
+      (uncertainCount === 1 ? ' lesson needs' : ' lessons need') +
+      ' confirmation. Check the coordinator before attending.</p>' : '';
+    const lessons = closed ? '' : list.length ?
+      '<section class="day" aria-label="Today’s lessons"><h2>Today’s lessons</h2>' +
+      list.map(c => {
+        const s=toMins(c.start), e=toMins(c.end);
+        const state = e <= nowM ? 'past' : s <= nowM ? 'now' : '';
+        return row(c, state, ch.marks.get(c));
+      }).join('') + '</section>' :
+      '<p class="home-empty">No confirmed classes today.</p>';
+    const overview = confirmed.length ?
+      '<details class="home-overview"><summary>Today’s teaching overview and breaks</summary>' +
+      renderDayOverview(confirmed,nowM)+'</details>' : '';
+
+    out.innerHTML = '<div class="home-dashboard">' +
+      status + upcoming + changes + uncertainty + lessons + overview + '</div>';
+  }
 
   function renderDayOverview(list, nowM) {
     if (!list.length) return '';
