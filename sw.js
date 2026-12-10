@@ -1,14 +1,14 @@
 /* Swift English timetable: offline application shell, v1.
    The timetable data itself is stored by index.html in localStorage.
    Do not cache or intercept the Google Apps Script API. */
-const SHELL_CACHE = 'swift-timetable-shell-2026-12-layout-switch';
+const SHELL_CACHE = 'swift-timetable-shell-2026-12-blue-icons';
 const SHELL_FILES = [
   './index.html',
   './manifest.json',
-  './favicon.png',
-  './apple-touch-icon.png',
-  './icon-192.png',
-  './icon-512.png'
+  './swift-blue-32.png',
+  './swift-blue-180.png',
+  './swift-blue-192.png',
+  './swift-blue-512.png'
 ];
 
 self.addEventListener('install', event => {
