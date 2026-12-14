@@ -33,7 +33,7 @@
   .logo { display: block; margin: 4px 0 18px; }
   .logo img { display: block; height: 56px; width: auto; }
 
-  .views { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px;
+  .views { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 4px;
            background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 18px; }
   .views button { font: inherit; font-size: 15px; color: var(--muted); background: none; border: 0;
                   border-radius: 9px; padding: 10px 4px; min-height: 44px; cursor: pointer; }
@@ -872,6 +872,28 @@
       border-bottom-color: var(--mine);
     }
   }
+  /* Whole-school weekly overview. The first column stays visible on phones. */
+  .staff-scroll { overflow-x: auto; overscroll-behavior-x: contain;
+    border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
+  .staff-scroll:focus-visible { outline-offset: 3px; }
+  .staff-grid { width: 100%; min-width: 860px; table-layout: fixed;
+    border-spacing: 0; color: var(--ink); font-size: 13px; }
+  .staff-grid th, .staff-grid td { padding: 8px; text-align: left; vertical-align: top;
+    border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); }
+  .staff-grid tbody tr:last-child td, .staff-grid tbody tr:last-child th { border-bottom: 0; }
+  .staff-grid th:last-child, .staff-grid td:last-child { border-right: 0; }
+  .staff-grid thead th { background: var(--paper); font-weight: 700; }
+  .staff-grid th:first-child { width: 132px; position: sticky; left: 0; z-index: 1;
+    background: var(--paper); overflow-wrap: anywhere; }
+  .staff-grid th small { display: block; color: var(--muted); font-weight: 400; }
+  .staff-event { display: grid; gap: 2px; padding: 7px; border: 1px solid var(--line);
+    border-left: 4px solid var(--staff-colour); border-radius: var(--radius-event);
+    background: var(--surface); overflow-wrap: anywhere; }
+  .staff-event + .staff-event { margin-top: 6px; }
+  .staff-time { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .staff-notes, .staff-empty { color: var(--muted); font-size: 12px; }
+  .staff-status { color: var(--chg); font-size: 12px; font-weight: 700; }
+  .staff-event.uncertain { border-left-style: dashed; }
 </style>
 </head>
 <body>
@@ -926,6 +948,7 @@
   <div class="views" role="group" aria-label="View">
     <button data-view="today" aria-pressed="true">Home</button>
     <button data-view="week" aria-pressed="false">My week</button>
+    <button data-view="staff" aria-pressed="false">Staff</button>
     <button data-view="rooms" aria-pressed="false">Free rooms</button>
     <button data-view="checks" aria-pressed="false">Checks</button>
   </div>
@@ -1503,11 +1526,16 @@
     updateSourceStatus();
     if ($('sourceDetails')) $('sourceDetails').hidden = view !== 'checks';
     $('weeks').hidden = view === 'today';
-    sel.hidden = view === 'rooms';
+    sel.hidden = view === 'rooms' || view === 'staff';
     $('roomPick').hidden = view !== 'rooms';
     $('weekDisplay').hidden = view !== 'week';
-    document.querySelector('.wrap').classList.toggle('wide', view === 'week' && weekMode === 'calendar');
+    document.querySelector('.wrap').classList.toggle('wide', view === 'staff' || (view === 'week' && weekMode === 'calendar'));
     syncWeekMode();
+    if (view === 'staff') {
+      $('calBtn').hidden = true;
+      $('calPanel').hidden = true;
+      return renderStaffWeek(res);
+    }
     if (view === 'rooms' || view === 'checks') {
       $('calBtn').hidden = true;
       $('calPanel').hidden = true;
@@ -1529,6 +1557,72 @@
     $('sub').textContent = '';
     out.innerHTML = '<p class="status"><strong>No timetable yet for the week of ' + esc(res.mondayLabel) +
       '.</strong>It appears here once the head of studies shares it.</p>';
+  }
+
+  // Use the published roster and direct assignments, not another teacher's
+  // device-local change history. A previous assignment is advisory only.
+  function staffWeekRows(res) {
+    const roster = new Map((res.teachers || []).filter(Boolean).map(name => [name, []]));
+    const unassigned = [];
+    for (const lesson of res.classes || []) {
+      if (lesson.ignored || isSchoolClosedDay(res, lesson.day) ||
+          !DAYS.some(([day]) => day === lesson.day)) continue;
+      const previous = !lesson.teacher && isUncertain(lesson) && lesson.previousTeacher;
+      const name = lesson.teacher || previous || null;
+      if (!name) { unassigned.push(lesson); continue; }
+      if (!roster.has(name)) roster.set(name, []);
+      roster.get(name).push(lesson);
+    }
+    const rows = [...roster].sort(([a], [b]) => a.localeCompare(b, 'en-GB'))
+      .map(([name, lessons]) => ({ name, lessons }));
+    if (unassigned.length) rows.push({ name: null, lessons: unassigned });
+    return rows;
+  }
+
+  function staffWeekCard(c) {
+    const colour = /^#[0-9a-f]{6}$/i.test(c.colour || '') ? c.colour : 'var(--mine)';
+    const uncertain = isUncertain(c);
+    const advisory = uncertain && !c.teacher && !!c.previousTeacher;
+    return '<div class="staff-event' + (uncertain ? ' uncertain' : '') +
+      '" style="--staff-colour:' + colour + '">' +
+      '<span class="staff-time">' + esc(c.start) + '–' + esc(c.end) + '</span>' +
+      '<strong>' + esc(c.code) + '</strong>' +
+      (classPlace(c) ? '<span>' + esc(classPlace(c)) + '</span>' : '') +
+      (c.notes ? '<span class="staff-notes">' + esc(c.notes) + '</span>' : '') +
+      (uncertain ? '<span class="staff-status">Cancelled / to confirm</span>' : '') +
+      (advisory ? '<span class="staff-status">Previous assignment only</span>' : '') + '</div>';
+  }
+
+  function renderStaffWeek(res) {
+    $('title').textContent = 'All staff';
+    if (!res.found) return noTimetable(res);
+    const rows = staffWeekRows(res);
+    const lessons = rows.flatMap(r => r.lessons);
+    const uncertain = lessons.filter(isUncertain).length;
+    $('sub').textContent = rows.filter(r => r.name !== null).length + ' staff · ' +
+      (lessons.length - uncertain) + ' confirmed lessons' +
+      (uncertain ? ' · ' + uncertain + ' cancelled/to confirm' : '');
+    if (!rows.length) {
+      out.innerHTML = '<p class="status">No staff or lessons listed for this week.</p>';
+      return;
+    }
+    const headings = DAYS.map(([key, name], i) =>
+      '<th scope="col">' + esc(name) + ' ' + dayDate(res, i).getDate() +
+      (isSchoolClosedDay(res, key) ? '<small>School closed</small>' : '') + '</th>').join('');
+    const body = rows.map(r => '<tr><th scope="row">' +
+      esc(r.name === null ? 'Unassigned' : r.name) + '</th>' +
+      DAYS.map(([day]) => {
+        if (isSchoolClosedDay(res, day)) return '<td class="staff-empty">School closed</td>';
+        const list = byStart(r.lessons.filter(c => c.day === day));
+        return '<td>' + (list.length ? list.map(staffWeekCard).join('') :
+          '<span class="staff-empty">No lessons</span>') + '</td>';
+      }).join('') + '</tr>').join('');
+    out.innerHTML = '<p class="calendar-intro">Staff by day. Swipe or scroll sideways to see the full week. ' +
+      'No lessons does not necessarily mean available.</p>' +
+      '<div class="staff-scroll" tabindex="0" role="region" aria-label="All staff weekly timetable, horizontally scrollable">' +
+      '<table class="staff-grid" aria-label="All staff weekly timetable"><thead><tr>' +
+      '<th scope="col">Staff</th>' + headings + '</tr></thead><tbody>' + body +
+      '</tbody></table></div>';
   }
 
   function renderWeek(res, mine) {
