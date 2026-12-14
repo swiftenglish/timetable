@@ -4,12 +4,13 @@ const path = require('node:path');
 const vm = require('node:vm');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const script = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
-  .map(m => m[1]).find(s => s.includes('function staffWeekRows('));
-assert.ok(script, 'staff renderer exists');
+  .map(m => m[1]).find(s => s.includes('function masterWeekModel('));
+assert.ok(script);
 new vm.Script(script);
-assert.match(html, /<button data-view="staff" aria-pressed="false">Staff<\/button>/);
-assert.match(html, /\.views\s*\{[^}]*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
-assert.match(html, /\.staff-grid th:first-child\s*\{[^}]*position: sticky/);
+assert.match(html, /<button data-view="staff" aria-pressed="false">Master<\/button>/);
+assert.match(html, /\.master-corner\s*\{[^}]*left: 0/);
+assert.match(html, /\.master-room\s*\{[^}]*top: 30px/);
+assert.match(html, /closest\('\.cal-event, \.master-event'\)/);
 const section = (start, end) => {
   const a = script.indexOf(start), b = script.indexOf(end, a + start.length);
   assert.ok(a >= 0 && b > a, start);
@@ -20,64 +21,73 @@ const oneLine = prefix => {
   assert.ok(line, prefix);
   return line;
 };
-const nodes = Object.fromEntries(['title','sub','weeks','roomPick','weekDisplay','calBtn','calPanel','sourceDetails']
-  .map(id => [id, {}]));
-const out = {}, sel = {value: 'Alex'}, classes = {};
+const nodes = Object.fromEntries(['title','sub','weeks','roomPick','weekDisplay','calBtn','calPanel','sourceDetails'].map(id => [id, {}]));
+const scroller = {scrollLeft:123, scrollTop:45};
+const out = {querySelector: () => scroller}, sel = {value:'Alex'}, classes = {};
 let personalRender = 0;
-const sandbox = {
-  $: id => nodes[id], out, sel, APP_URL: 'https://example.invalid/',
-  document: {querySelector: () => ({classList: {toggle: (name, value) => classes[name] = value}})},
-  updateSourceStatus() {}, syncWeekMode() {}, teacherLessons: () => [],
-  renderToday: () => personalRender++, renderWeek: () => personalRender++,
-  view: 'staff', offset: 0, weekMode: 'calendar', data: {}
-};
+const sandbox = {$:id=>nodes[id], out, sel, APP_URL:'https://example.invalid/',
+  document:{querySelector:()=>({classList:{toggle:(name,value)=>classes[name]=value}})},
+  updateSourceStatus(){}, syncWeekMode(){}, teacherLessons:()=>[],
+  renderToday:()=>personalRender++, renderWeek:()=>personalRender++,
+  view:'staff', offset:0, weekMode:'calendar', data:{}};
 vm.createContext(sandbox);
 vm.runInContext([
   oneLine('const DAYS ='), oneLine('const isUncertain ='),
   section('  function isSchoolClosedDay(', '  function closedDayCard('),
   section('  function render() {', '  function renderWeek(res, mine)'),
-  ...['function classPlace(', 'function dayDate(', 'function byStart(', 'function toMins(', 'function esc('].map(oneLine),
-  'this.api = {staffWeekRows, renderStaffWeek, render};'
+  ...['function dayDate(', 'function byStart(', 'function toMins(', 'function fmtTime(', 'function esc('].map(oneLine),
+  'this.api = {masterWeekModel, masterColours, masterArrange, render};'
 ].join('\n'), sandbox);
-const {staffWeekRows, render} = sandbox.api;
-const lesson = (overrides = {}) => ({day:'MON', start:'10:00', end:'11:00', room:'2', code:'B2',
-  teacher:'Alex', colour:'#123456', status:'confirmed', ...overrides});
-const week = {found:true, mondayIso:'2026-12-14T12:00:00Z', mondayLabel:'14 Dec',
-  teachers:['Zoe','Alex','Sam','Alex'], holidayDays:['WED'], classes:[
-    lesson(), lesson({start:'09:00', end:'09:45', code:'First', notes:'<script> & "', colour:'red;display:none'}),
-    lesson({teacher:'Zoe', day:'TUE', online:true, code:'Online'}),
-    lesson({teacher:null, previousTeacher:'Sam', colour:'#d9ead3', code:'Pending'}),
-    lesson({teacher:null, status:'uncertain', code:'Unknown'}),
-    lesson({teacher:null, ignored:true, code:'IGNORED'}),
-    lesson({day:'WED', code:'CLOSED-LESSON'}),
-    lesson({teacher:'New teacher', day:'FRI', code:'Extra'})
+const {masterWeekModel,masterColours,masterArrange,render} = sandbox.api;
+const lesson = (overrides={})=>({day:'MON',start:'10:00',end:'11:00',room:'2',code:'B2',teacher:'Alex',colour:'#123456',status:'confirmed',...overrides});
+const week = {found:true,mondayIso:'2026-12-14T12:00:00Z',mondayLabel:'14 Dec',
+  teachers:['Alex','Zoe'],holidayDays:['WED'],slots:['09:00','09:30','10:00','10:30','11:00'],
+  rooms:{MON:['12','2','1'],TUE:['1','2'],WED:['1']},classes:[
+    lesson(), lesson({start:'10:30',end:'11:30',code:'Overlap',teacher:'Zoe'}),
+    lesson({room:'1',start:'09:00',end:'09:30',code:'First',notes:'<script> & "',colour:'red;display:none'}),
+    lesson({day:'TUE',room:'',offsite:true,code:'Offsite'}),
+    lesson({teacher:null,previousTeacher:'Zoe',colour:'#d9ead3',code:'Pending'}),
+    lesson({teacher:null,room:'12',code:'Unassigned'}),
+    lesson({ignored:true,teacher:null,room:'12',code:'PRIVATE',notes:'PRIVATE'}),
+    lesson({ignored:true,activity:'Pre-test',teacher:null,day:'THU',room:'3',code:'Pre-test'}),
+    lesson({day:'WED',code:'CLOSED-LESSON'}),
+    lesson({start:'bad',code:'INVALID'})
   ]};
-const rows = staffWeekRows(week);
-assert.deepEqual(Array.from(rows, r => r.name), ['Alex','New teacher','Sam','Zoe',null]);
-assert.equal(rows.reduce((n,r) => n+r.lessons.length,0), 6);
-assert.equal(rows.find(r => r.name === 'Sam').lessons.length, 1);
-const before = JSON.stringify(week);
-sandbox.data = {0:week,1:{found:false,mondayLabel:'21 Dec'}};
+const before=JSON.stringify(week);
+const model=masterWeekModel(week);
+assert.equal(model.first,540); assert.equal(model.last,690);
+assert.deepEqual(Array.from(model.days[0].lanes,l=>l.label),['1','2','12']);
+assert.deepEqual(Array.from(model.days[1].lanes,l=>l.label),['1','2','Offsite']);
+assert.equal(model.lessons.length,8);
+assert.equal(masterArrange(model.days[0].lanes[1].lessons).length,3);
+assert.equal(masterArrange(model.days[0].lanes[1].lessons)[0].count,3);
+assert.equal(masterColours('#ffffff').fg,'#000000');
+assert.equal(masterColours('#000000').fg,'#ffffff');
+assert.equal(masterColours('red;display:none').bg,'#e1e5eb');
+sandbox.data={0:week,1:{found:false,mondayLabel:'21 Dec'}};
 render();
-assert.equal(nodes.title.textContent,'All staff');
-assert.equal(nodes.sub.textContent,'4 staff · 4 confirmed lessons · 2 cancelled/to confirm');
+assert.equal(nodes.title.textContent,'Master timetable');
 assert.equal(sel.hidden,true); assert.equal(sel.value,'Alex');
 assert.equal(nodes.weeks.hidden,false); assert.equal(nodes.weekDisplay.hidden,true);
-assert.equal(nodes.calBtn.hidden,true); assert.equal(nodes.calPanel.hidden,true); assert.equal(classes.wide,true);
-assert.ok(out.innerHTML.indexOf('First') < out.innerHTML.indexOf('B2'));
-assert.match(out.innerHTML,/&lt;script&gt; &amp; &quot;/);
-assert.doesNotMatch(out.innerHTML,/red;display:none|CLOSED-LESSON|IGNORED|<script>/);
-assert.match(out.innerHTML,/Previous assignment only/);
-assert.match(out.innerHTML,/Cancelled \/ to confirm/);
+assert.equal(nodes.calBtn.hidden,true); assert.equal(nodes.calPanel.hidden,true);
+assert.equal(classes.wide,true); assert.equal(classes['master-wrap'],true);
+assert.equal(scroller.scrollLeft,123); assert.equal(scroller.scrollTop,45);
+assert.match(out.innerHTML,/grid-template-columns:52px repeat\(9, minmax\(78px, 1fr\)\)/);
+assert.match(out.innerHTML,/Monday 14/);
 assert.match(out.innerHTML,/School closed/);
-assert.match(out.innerHTML,/No lessons/);
-assert.match(out.innerHTML,/Online/);
+assert.match(out.innerHTML,/--block-bg:#123456;--block-fg:#ffffff;top:64px;height:64px/);
+assert.match(out.innerHTML,/&lt;script&gt; &amp; &quot;/);
+assert.doesNotMatch(out.innerHTML,/red;display:none|CLOSED-LESSON|INVALID|PRIVATE|<script>/);
+assert.match(out.innerHTML,/previous assignment only/);
 assert.match(out.innerHTML,/Unassigned/);
+assert.match(out.innerHTML,/Occupied/);
+assert.match(out.innerHTML,/Pre-test/);
+assert.match(out.innerHTML,/Offsite/);
+assert.match(out.innerHTML,/data-master-day="FRI"/);
 assert.equal(JSON.stringify(week),before);
-sandbox.offset=1; render();
-assert.match(out.innerHTML,/No timetable yet for the week of 21 Dec/);
-sandbox.offset=0; sandbox.view='week'; render();
-assert.equal(sel.hidden,false); assert.equal(sel.value,'Alex');
-assert.equal(nodes.calBtn.hidden,false); assert.equal(nodes.weekDisplay.hidden,false);
-assert.equal(personalRender,1);
-console.log('PASS: all staff weekly timetable, closures, uncertainty, escaped content, week selection and personal view preservation.');
+sandbox.offset=1;render();assert.match(out.innerHTML,/No timetable yet for the week of 21 Dec/);
+sandbox.offset=0;sandbox.view='week';render();
+assert.equal(sel.hidden,false);assert.equal(sel.value,'Alex');
+assert.equal(nodes.calBtn.hidden,false);assert.equal(nodes.weekDisplay.hidden,false);
+assert.equal(classes['master-wrap'],false);assert.equal(personalRender,1);
+console.log('PASS: master timetable room lanes, actual duration, overlap, colours, school closure, activities, safe content and personal view preservation.');

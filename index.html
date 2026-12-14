@@ -872,28 +872,46 @@
       border-bottom-color: var(--mine);
     }
   }
-  /* Whole-school weekly overview. The first column stays visible on phones. */
-  .staff-scroll { overflow-x: auto; overscroll-behavior-x: contain;
-    border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
-  .staff-scroll:focus-visible { outline-offset: 3px; }
-  .staff-grid { width: 100%; min-width: 860px; table-layout: fixed;
-    border-spacing: 0; color: var(--ink); font-size: 13px; }
-  .staff-grid th, .staff-grid td { padding: 8px; text-align: left; vertical-align: top;
-    border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); }
-  .staff-grid tbody tr:last-child td, .staff-grid tbody tr:last-child th { border-bottom: 0; }
-  .staff-grid th:last-child, .staff-grid td:last-child { border-right: 0; }
-  .staff-grid thead th { background: var(--paper); font-weight: 700; }
-  .staff-grid th:first-child { width: 132px; position: sticky; left: 0; z-index: 1;
-    background: var(--paper); overflow-wrap: anywhere; }
-  .staff-grid th small { display: block; color: var(--muted); font-weight: 400; }
-  .staff-event { display: grid; gap: 2px; padding: 7px; border: 1px solid var(--line);
-    border-left: 4px solid var(--staff-colour); border-radius: var(--radius-event);
-    background: var(--surface); overflow-wrap: anywhere; }
-  .staff-event + .staff-event { margin-top: 6px; }
-  .staff-time { font-variant-numeric: tabular-nums; color: var(--muted); }
-  .staff-notes, .staff-empty { color: var(--muted); font-size: 12px; }
-  .staff-status { color: var(--chg); font-size: 12px; font-weight: 700; }
-  .staff-event.uncertain { border-left-style: dashed; }
+  /* Master timetable: fixed room lanes, real time positions and original fills. */
+  @media (min-width: 701px) {
+    :root:not([data-layout="mobile"]) .wrap.master-wrap { max-width: 1800px; }
+  }
+  .master-scroll { position: relative; overflow: auto; overscroll-behavior: contain;
+    max-height: 72vh; max-height: 72dvh; border: 1px solid var(--line);
+    background: var(--surface); border-radius: 6px; }
+  .master-scroll:focus-visible { outline-offset: 3px; }
+  .master-grid { display: grid; width: max-content; min-width: 100%; isolation: isolate;
+    grid-template-rows: 30px 28px auto; font-size: 12px; }
+  .master-day, .master-room, .master-corner { position: sticky; z-index: 4;
+    display: flex; align-items: center; padding: 3px 6px; background: var(--paper);
+    border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    white-space: nowrap; overflow: hidden; }
+  .master-day { top: 0; font-weight: 700; border-right: 2px solid var(--control-line); }
+  .master-room { top: 30px; justify-content: center; }
+  .master-corner { top: 0; left: 0; grid-row: 1 / span 2; z-index: 6; font-weight: 700; }
+  .master-hours { position: sticky; left: 0; z-index: 3; background: var(--paper);
+    border-right: 1px solid var(--control-line); }
+  .master-tick { position: absolute; right: 5px; font-size: 11px; color: var(--muted);
+    font-variant-numeric: tabular-nums; line-height: 16px; }
+  .master-lane { position: relative; min-width: 0; border-right: 1px solid var(--line);
+    background-image: repeating-linear-gradient(to bottom, var(--line) 0,
+      var(--line) 1px, transparent 1px, transparent 32px); }
+  .master-day-end { border-right: 2px solid var(--control-line); }
+  .master-closed { background-color: var(--paper); }
+  .master-event { position: absolute; display: block; overflow: hidden; text-align: center;
+    font: inherit; line-height: 1.15; cursor: pointer; border: 1px solid #0006;
+    border-radius: 0; background: var(--block-bg); color: var(--block-fg); padding: 2px;
+    min-width: 0; }
+  .master-event strong, .master-event small { display: block; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; }
+  .master-event strong { font-weight: 700; font-size: 12px; }
+  .master-event small { font-size: 10px; }
+  .master-event.uncertain { border: 2px dashed #465943; }
+  .master-event:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; z-index: 2; }
+  .master-jump { display: flex; gap: 4px; flex-wrap: wrap; margin: 8px 0; }
+  .master-jump button { background: var(--surface); color: var(--ink); font: inherit;
+    font-size: 12px; border: 1px solid var(--control-line); border-radius: 4px;
+    padding: 6px 10px; cursor: pointer; min-height: 36px; }
 </style>
 </head>
 <body>
@@ -948,7 +966,7 @@
   <div class="views" role="group" aria-label="View">
     <button data-view="today" aria-pressed="true">Home</button>
     <button data-view="week" aria-pressed="false">My week</button>
-    <button data-view="staff" aria-pressed="false">Staff</button>
+    <button data-view="staff" aria-pressed="false">Master</button>
     <button data-view="rooms" aria-pressed="false">Free rooms</button>
     <button data-view="checks" aria-pressed="false">Checks</button>
   </div>
@@ -1462,7 +1480,14 @@
       '<ul>' + lines.join('') + '</ul><button type="button" data-action="ack">Mark changes as seen</button></section>';
   }
   out.addEventListener('click', e => {
-    const lesson = e.target.closest('.cal-event');
+    const jump = e.target.closest('[data-master-day]');
+    if (jump) {
+      const scroller = out.querySelector('.master-scroll');
+      const heading = out.querySelector('.master-day[data-day="' + jump.dataset.masterDay + '"]');
+      if (scroller && heading) scroller.scrollLeft = heading.offsetLeft - 52;
+      return;
+    }
+    const lesson = e.target.closest('.cal-event, .master-event');
     if (lesson) {
       $('lessonTitle').textContent = lesson.dataset.code || 'Lesson';
       $('lessonWhen').textContent = lesson.dataset.when || '';
@@ -1530,6 +1555,7 @@
     $('roomPick').hidden = view !== 'rooms';
     $('weekDisplay').hidden = view !== 'week';
     document.querySelector('.wrap').classList.toggle('wide', view === 'staff' || (view === 'week' && weekMode === 'calendar'));
+    document.querySelector('.wrap').classList.toggle('master-wrap', view === 'staff');
     syncWeekMode();
     if (view === 'staff') {
       $('calBtn').hidden = true;
@@ -1559,70 +1585,132 @@
       '.</strong>It appears here once the head of studies shares it.</p>';
   }
 
-  // Use the published roster and direct assignments, not another teacher's
-  // device-local change history. A previous assignment is advisory only.
-  function staffWeekRows(res) {
-    const roster = new Map((res.teachers || []).filter(Boolean).map(name => [name, []]));
-    const unassigned = [];
-    for (const lesson of res.classes || []) {
-      if (lesson.ignored || isSchoolClosedDay(res, lesson.day) ||
-          !DAYS.some(([day]) => day === lesson.day)) continue;
-      const previous = !lesson.teacher && isUncertain(lesson) && lesson.previousTeacher;
-      const name = lesson.teacher || previous || null;
-      if (!name) { unassigned.push(lesson); continue; }
-      if (!roster.has(name)) roster.set(name, []);
-      roster.get(name).push(lesson);
-    }
-    const rows = [...roster].sort(([a], [b]) => a.localeCompare(b, 'en-GB'))
-      .map(([name, lessons]) => ({ name, lessons }));
-    if (unassigned.length) rows.push({ name: null, lessons: unassigned });
-    return rows;
+  // Match the source grid: day groups, rooms, and time rows. Preserve
+  // occupied non-teaching blocks without pretending they are staff lessons.
+  function masterWeekModel(res) {
+    const time = value => /^\d{1,2}:\d{2}$/.test(String(value || '')) ? toMins(value) : NaN;
+    const valid = c => DAYS.some(([day]) => day === c.day) &&
+      !isSchoolClosedDay(res, c.day) && Number.isFinite(time(c.start)) &&
+      Number.isFinite(time(c.end)) && time(c.start) >= 0 &&
+      time(c.end) <= 1440 && time(c.end) > time(c.start);
+    const lessons = (res.classes || []).filter(valid);
+    const slots = (res.slots || []).map(time).filter(t => Number.isFinite(t) && t >= 0 && t < 1440);
+    const starts = slots.concat(lessons.map(c => time(c.start)));
+    const ends = slots.map(t => t + 30).concat(lessons.map(c => time(c.end)));
+    const first = Math.max(0, Math.floor(Math.min(...(starts.length ? starts : [480])) / 30) * 30);
+    const last = Math.min(1440, Math.ceil(Math.max(...(ends.length ? ends : [1080])) / 30) * 30);
+    const roomKey = c => c.offsite ? 'offsite' : c.room ? 'room:' + c.room : 'other';
+    const days = DAYS.map(([key, name]) => {
+      const dayLessons = lessons.filter(c => c.day === key);
+      const rooms = [...new Set([...(res.rooms?.[key] || []),
+        ...dayLessons.filter(c => !c.offsite && c.room).map(c => c.room)]
+        .filter(Boolean).map(String))].sort((a,b) => a.localeCompare(b, 'en-GB', {numeric:true}));
+      const lanes = rooms.map(room => ({key:'room:' + room, label:room}));
+      if (dayLessons.some(c => c.offsite)) lanes.push({key:'offsite', label:'Offsite'});
+      if (dayLessons.some(c => roomKey(c) === 'other')) lanes.push({key:'other', label:'Other'});
+      if (!lanes.length) lanes.push({key:'other', label:'—'});
+      return {key, name, lanes:lanes.map(lane => ({...lane,
+        lessons:byStart(dayLessons.filter(c => roomKey(c) === lane.key))}))};
+    });
+    return {first, last, days, lessons};
   }
 
-  function staffWeekCard(c) {
-    const colour = /^#[0-9a-f]{6}$/i.test(c.colour || '') ? c.colour : 'var(--mine)';
+  // Keep the original fill and choose a readable black/white foreground.
+  function masterColours(colour) {
+    const bg = /^#[0-9a-f]{6}$/i.test(colour || '') ? colour : '#e1e5eb';
+    const rgb = [1,3,5].map(i => parseInt(bg.slice(i,i+2),16) / 255)
+      .map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+    return {bg, fg:rgb[0]*.2126 + rgb[1]*.7152 + rgb[2]*.0722 > .179 ? '#000000' : '#ffffff'};
+  }
+
+  // Conflicting blocks in the same room must remain visible, not overwrite one another.
+  function masterArrange(lessons) {
+    const arranged = [];
+    let group = [], ends = [], groupEnd = -1;
+    const finish = () => {
+      group.forEach(item => arranged.push({...item, count:ends.length}));
+      group = []; ends = []; groupEnd = -1;
+    };
+    byStart(lessons).forEach(c => {
+      const start = toMins(c.start), end = toMins(c.end);
+      if (group.length && start >= groupEnd) finish();
+      let lane = ends.findIndex(t => t <= start);
+      if (lane < 0) lane = ends.length;
+      ends[lane] = end;
+      group.push({c, lane});
+      groupEnd = Math.max(groupEnd, end);
+    });
+    finish();
+    return arranged;
+  }
+
+  function masterEvent(item, day, date, first) {
+    const {c, lane, count} = item;
+    const {bg, fg} = masterColours(c.colour);
     const uncertain = isUncertain(c);
-    const advisory = uncertain && !c.teacher && !!c.previousTeacher;
-    return '<div class="staff-event' + (uncertain ? ' uncertain' : '') +
-      '" style="--staff-colour:' + colour + '">' +
-      '<span class="staff-time">' + esc(c.start) + '–' + esc(c.end) + '</span>' +
-      '<strong>' + esc(c.code) + '</strong>' +
-      (classPlace(c) ? '<span>' + esc(classPlace(c)) + '</span>' : '') +
-      (c.notes ? '<span class="staff-notes">' + esc(c.notes) + '</span>' : '') +
-      (uncertain ? '<span class="staff-status">Cancelled / to confirm</span>' : '') +
-      (advisory ? '<span class="staff-status">Previous assignment only</span>' : '') + '</div>';
+    const occupied = c.ignored && !c.activity;
+    const code = occupied ? 'Occupied' : c.code || c.activity || 'Lesson';
+    const teacher = c.teacher || (c.activity ? String(c.activity) :
+      uncertain && c.previousTeacher ? c.previousTeacher + ' (previous assignment only)' :
+      occupied ? '' : 'Unassigned');
+    const location = [c.offsite ? 'Offsite' : c.room ? 'Room ' + c.room : '', c.online ? 'Online' : '']
+      .filter(Boolean).join(' · ');
+    const when = day + ' ' + date + ' · ' + c.start + '–' + c.end;
+    const place = [teacher, location].filter(Boolean).join(' · ');
+    const notes = occupied ? '' : c.notes || '';
+    const detail = [code, when, place, notes, uncertain ? 'Cancelled / to confirm' : ''].filter(Boolean).join(' · ');
+    const top = (toMins(c.start) - first) * 32/30;
+    const height = (toMins(c.end) - toMins(c.start)) * 32/30;
+    return '<button type="button" class="master-event' + (uncertain ? ' uncertain' : '') +
+      '" style="--block-bg:' + bg + ';--block-fg:' + fg + ';top:' + top + 'px;height:' + height +
+      'px;left:' + lane/count*100 + '%;width:' + 100/count + '%" aria-label="' + esc(detail) +
+      '" title="' + esc(detail) + '" data-code="' + esc(code) + '" data-when="' + esc(when) +
+      '" data-place="' + esc(place) + '" data-status="' + (uncertain ? 'uncertain' : 'confirmed') +
+      '" data-notes="' + esc(notes) + '"><strong>' + esc(code) + '</strong>' +
+      (teacher ? '<small>' + esc(teacher) + '</small>' : '') +
+      (uncertain ? '<small>To confirm</small>' : '') + '</button>';
   }
 
   function renderStaffWeek(res) {
-    $('title').textContent = 'All staff';
+    $('title').textContent = 'Master timetable';
     if (!res.found) return noTimetable(res);
-    const rows = staffWeekRows(res);
-    const lessons = rows.flatMap(r => r.lessons);
-    const uncertain = lessons.filter(isUncertain).length;
-    $('sub').textContent = rows.filter(r => r.name !== null).length + ' staff · ' +
-      (lessons.length - uncertain) + ' confirmed lessons' +
-      (uncertain ? ' · ' + uncertain + ' cancelled/to confirm' : '');
-    if (!rows.length) {
-      out.innerHTML = '<p class="status">No staff or lessons listed for this week.</p>';
-      return;
-    }
-    const headings = DAYS.map(([key, name], i) =>
-      '<th scope="col">' + esc(name) + ' ' + dayDate(res, i).getDate() +
-      (isSchoolClosedDay(res, key) ? '<small>School closed</small>' : '') + '</th>').join('');
-    const body = rows.map(r => '<tr><th scope="row">' +
-      esc(r.name === null ? 'Unassigned' : r.name) + '</th>' +
-      DAYS.map(([day]) => {
-        if (isSchoolClosedDay(res, day)) return '<td class="staff-empty">School closed</td>';
-        const list = byStart(r.lessons.filter(c => c.day === day));
-        return '<td>' + (list.length ? list.map(staffWeekCard).join('') :
-          '<span class="staff-empty">No lessons</span>') + '</td>';
-      }).join('') + '</tr>').join('');
-    out.innerHTML = '<p class="calendar-intro">Staff by day. Swipe or scroll sideways to see the full week. ' +
-      'No lessons does not necessarily mean available.</p>' +
-      '<div class="staff-scroll" tabindex="0" role="region" aria-label="All staff weekly timetable, horizontally scrollable">' +
-      '<table class="staff-grid" aria-label="All staff weekly timetable"><thead><tr>' +
-      '<th scope="col">Staff</th>' + headings + '</tr></thead><tbody>' + body +
-      '</tbody></table></div>';
+    const {first, last, days, lessons} = masterWeekModel(res);
+    $('sub').textContent = 'Week of ' + res.mondayLabel;
+    const previous = out.querySelector('.master-scroll');
+    const left = previous ? previous.scrollLeft : 0, top = previous ? previous.scrollTop : 0;
+    const height = (last-first)*32/30;
+    const columns = days.reduce((sum,d) => sum + d.lanes.length,0);
+    const jumps = days.map(d => '<button type="button" data-master-day="' + d.key + '">' +
+      d.name.slice(0,3) + '</button>').join('');
+    let grid = '<div class="master-corner" style="grid-column:1">Time</div>';
+    let col = 2;
+    days.forEach((d,i) => {
+      const date = dayDate(res,i).getDate(), closed = isSchoolClosedDay(res,d.key);
+      grid += '<div class="master-day" data-day="' + d.key + '" style="grid-row:1;grid-column:' +
+        col + ' / span ' + d.lanes.length + '">' + d.name + ' ' + date +
+        (closed ? ' · School closed' : '') + '</div>';
+      d.lanes.forEach((l,j) => {
+        const edge = j === d.lanes.length-1 ? ' master-day-end' : '';
+        grid += '<div class="master-room' + edge + '" style="grid-row:2;grid-column:' + col +
+          '" aria-label="' + esc(d.name + ' ' + (l.key.startsWith('room:') ? 'Room ' : '') + l.label) +
+          '">' + esc(l.label) + '</div>' +
+          '<div class="master-lane' + edge + (closed ? ' master-closed' : '') +
+          '" style="grid-row:3;grid-column:' + col + ';height:' + height + 'px">' +
+          (closed ? '' : masterArrange(l.lessons).map(item => masterEvent(item,d.name,date,first)).join('')) + '</div>';
+        col++;
+      });
+    });
+    let ticks = '';
+    for (let t = first; t < last; t += 30)
+      ticks += '<span class="master-tick" style="top:' + (t-first)*32/30 + 'px">' + esc(fmtTime(t)) + '</span>';
+    grid += '<div class="master-hours" style="grid-row:3;grid-column:1;height:' + height + 'px">' + ticks + '</div>';
+    out.innerHTML = '<div class="master-jump" role="group" aria-label="Jump to day">' + jumps + '</div>' +
+      '<div class="master-scroll" tabindex="0" role="region" aria-label="Master timetable by day, room and time">' +
+      '<div class="master-grid" style="grid-template-columns:52px repeat(' + columns +
+      ', minmax(78px, 1fr))">' + grid + '</div></div>' +
+      '<p class="calendar-intro">Scroll across rooms and days. Tap a block for details. Dashed green blocks are cancelled or to confirm.</p>';
+    const current = out.querySelector('.master-scroll');
+    if (current) { current.scrollLeft = left; current.scrollTop = top; }
   }
 
   function renderWeek(res, mine) {
