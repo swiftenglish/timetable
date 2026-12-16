@@ -76,7 +76,7 @@ const CLASS_PREFIXES = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', '121', '122', '123',
 // week's and next week's files and keeps the result ready in the cache. The page
 // arrives with that data already inside it, so opening the app doesn't wait on
 // Drive or the timetable sheets.
-const SNAPSHOT_KEY = 'snapshot_v21';
+const SNAPSHOT_KEY = 'snapshot_v22';
 const CHANGE_HISTORY_PREFIX = 'teacherChangeHistory_v1_';
 const CACHE_SECONDS = 6 * 60 * 60;   // the longest Apps Script allows
 
@@ -206,7 +206,7 @@ function buildWeek_(offset, weeks, teachers, mapKey) {
           day: '', time: '', room: '' }] }
     };
   }
-  const key = 'parse12_' + week.id + '_' + week.modified + '_' + mapKey;
+  const key = 'parse13_' + week.id + '_' + week.modified + '_' + mapKey;
   const hit = getBig_(key);
   let parsed = hit ? JSON.parse(hit) : null;
   if (!parsed) {
@@ -408,7 +408,7 @@ function holidayDaysFromGrid_(text, cols, times) {
   const norm = s => String(s || '').trim().toUpperCase().normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '');
   return ['MON', 'TUE', 'WED', 'THU', 'FRI'].filter(day => {
-    const indices = cols.filter(c => c.day === day && !c.offsite).map(c => c.c);
+    const indices = cols.filter(c => c.day === day && !c.offsite && !c.online).map(c => c.c);
     if (!indices.length) return false;
     return times.some(t => {
       const row = text[t.r] || [];
@@ -423,7 +423,7 @@ function holidayDaysFromGrid_(text, cols, times) {
 }
 
 function parseWeek_(fileId) {
-  const { text, bg } = readGrid_(fileId);
+  const { text, bg, missingFill } = readGrid_(fileId);
   const lastRow = text.length, lastCol = text[0].length;
 
   const dayRow = text.findIndex(r => r.includes('MON'));
@@ -431,13 +431,21 @@ function parseWeek_(fileId) {
   const dateRow = dayRow - 1, roomRow = dayRow + 1;
   const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
 
+  // Explicit virtual teaching headings, independent of casing, spaces or hyphens.
+  const teachingKind = value => {
+    const key = String(value || '').trim().toLowerCase().replace(/[\s.-]+/g, '');
+    return key === 'offsite' ? 'offsite' : key === 'online' || key === 'ol' ? 'online' : '';
+  };
+  const virtualColumn = (c, day, kind, named) =>
+    ({c: c, day: day, room: '', offsite: kind === 'offsite', online: kind === 'online', named: named});
   // Columns that belong to a day: day label AND a date number above it.
   // (Some weeks have extra labelled columns without a date; those are skipped.)
   const cols = [];
   for (let c = 0; c < lastCol; c++) {
     const day = text[dayRow][c].trim();
     if (DAYS.includes(day) && /^\d+$/.test(text[dateRow][c].trim())) {
-      cols.push({ c: c, day: day, room: text[roomRow][c].trim() });
+      const room = text[roomRow][c].trim(), kind = teachingKind(room);
+      cols.push(kind ? virtualColumn(c, day, kind, true) : {c: c, day: day, room: room});
     }
   }
 
@@ -448,7 +456,7 @@ function parseWeek_(fileId) {
   // (The ":00"/":30" labels are typed by hand and often missing, so they're not used.)
   const firstRow = roomRow + 1;
   const startHour = parseInt(text[firstRow][0], 10) || 8;
-  const monCols = cols.filter(c => c.day === 'MON').map(c => c.c);
+  const monCols = cols.filter(c => c.day === 'MON' && !c.offsite && !c.online && c.room).map(c => c.c);
   const isHeader = row => row.includes('MON') ||
     monCols.filter(c => row[c] !== '' && row[c] === text[roomRow][c]).length >= Math.min(5, monCols.length);
   const times = [];
@@ -457,29 +465,48 @@ function parseWeek_(fileId) {
     times.push({ r: r, mins: startHour * 60 - 30 + 30 * (r - firstRow) });
   }
 
-  const holidayDays = holidayDaysFromGrid_(text, cols, times);
-
-  // A school's offsite lessons sit in the unnumbered column immediately
-  // after Room 12. Some days repeat the day name there without a date;
-  // other days leave both header cells blank. These columns were previously
-  // skipped because they are not numbered classrooms.
-  // Only include a candidate if it actually contains coloured lesson text,
-  // so separator/decoration columns never become timetable entries.
-  cols.filter(col => col.room === '12').forEach(room12 => {
-    const c = room12.c + 1;
-    if (c >= lastCol || cols.some(col => col.c === c)) return;
-    const dayLabel = (text[dayRow][c] || '').trim();
-    const roomLabel = (text[roomRow][c] || '').trim();
-    if (dayLabel && dayLabel !== room12.day && !/^off[ -]?site$/i.test(dayLabel)) return;
-    if (/^\d+$/.test(roomLabel)) return; // another numbered room, not offsite
-    const hasLesson = times.some(t => {
-      const label = (text[t.r][c] || '').trim();
-      const colour = ((bg[t.r] || [])[c] || '#ffffff').toLowerCase();
-      return label && colour !== '#ffffff' &&
-        !isDecorativeCell_('', colour, true) && !/^\d{1,2}:\d{2}$/.test(label);
-    });
-    if (hasLesson) cols.push({ c: c, day: room12.day, room: '', offsite: true });
+  // The new sheets place named OFFSITE and ONLINE columns immediately
+  // after the dated classroom group, with no date/day repeated. Walk
+  // consecutive explicit headings; do not cross unrelated spacer columns.
+  // For old templates, retain the first unlabelled offsite candidate after
+  // Room 12, but only when coloured lesson text is actually present.
+  const datedRooms = cols.filter(col => !col.offsite && !col.online && /^\d+$/.test(col.room));
+  DAYS.forEach(day => {
+    const lastRoom = datedRooms.filter(col => col.day === day).sort((a,b) => b.c-a.c)[0];
+    if (!lastRoom) return;
+    for (let c = lastRoom.c + 1; c < lastCol; c++) {
+      const existing = cols.find(col => col.c === c);
+      if (existing) {
+        if (existing.day === day && (existing.offsite || existing.online)) continue;
+        break;
+      }
+      const dateLabel = (text[dateRow][c] || '').trim();
+      const dayLabel = (text[dayRow][c] || '').trim();
+      const roomLabel = (text[roomRow][c] || '').trim();
+      const dayKind = teachingKind(dayLabel), roomKind = teachingKind(roomLabel);
+      if (dayLabel && dayLabel !== day && !dayKind) break;
+      if (roomKind && dayKind && roomKind !== dayKind) break;
+      if (roomLabel && !roomKind) break;
+      const kind = roomKind || dayKind;
+      const expectedDate = (text[dateRow][lastRoom.c] || '').trim();
+      if (kind) {
+        if (dateLabel && dateLabel !== expectedDate) break;
+        cols.push(virtualColumn(c, day, kind, true));
+        continue;
+      }
+      if (c !== lastRoom.c + 1 || lastRoom.room !== '12' || roomLabel ||
+          (/^\d+$/.test(dateLabel) && dateLabel !== expectedDate)) break;
+      const hasLesson = times.some(t => {
+        const label = (text[t.r][c] || '').trim();
+        const colour = ((bg[t.r] || [])[c] || '#ffffff').toLowerCase();
+        return label && colour !== '#ffffff' &&
+          !isDecorativeCell_('', colour, true) && !/^\d{1,2}:\d{2}$/.test(label);
+      });
+      if (hasLesson) { cols.push(virtualColumn(c, day, 'offsite', false)); continue; }
+      break;
+    }
   });
+  const holidayDays = holidayDaysFromGrid_(text, cols, times);
 
   const colourMap = readColourMap_();
   const unknown = {};
@@ -495,9 +522,9 @@ function parseWeek_(fileId) {
       const keep = cur.code || cur.notes.length || cur.end - cur.start > 30;
       if (keep) {
         classes.push(cur);
-        if (!cur.teacher && !isUncertainClass_(cur.colour) && !unknown[cur.colour]) {
+        if (!cur.teacher && cur.colour !== '#ffffff' && !isUncertainClass_(cur.colour) && !unknown[cur.colour]) {
           unknown[cur.colour] = cur.day + ' ' + fmtMins_(cur.start) +
-            (cur.offsite ? ' offsite' : ' room ' + cur.room) +
+            (cur.offsite ? ' offsite' : cur.online ? ' online' : ' room ' + cur.room) +
             (cur.code ? ' "' + cur.code + '"' : '');
         }
       }
@@ -508,7 +535,13 @@ function parseWeek_(fileId) {
       const cell = text[t.r][col.c].replace(/\s+/g, ' ').trim();
       // Treat these formatting-only cells exactly like empty space, so they
       // neither extend a lesson nor create one or block the Free Rooms finder.
-      if (colour === '#ffffff' || isDecorativeCell_(col.room, colour, !!col.offsite)) {
+      // Some named online/offsite cells contain text but expose no effective
+      // fill. Preserve them as unassigned, never assume a teacher from font
+      // colour. Explicit white fills still mask lessons as before.
+      const uncolouredText = col.named && cell && colour === '#ffffff' &&
+        !!(missingFill && missingFill[t.r] && missingFill[t.r][col.c]);
+      if ((colour === '#ffffff' && !uncolouredText) ||
+          isDecorativeCell_(col.room, colour, !!(col.offsite || col.online))) {
         close();
         return;
       }
@@ -520,7 +553,7 @@ function parseWeek_(fileId) {
           // A plausible unfamiliar course label in the middle of a same-colour
           // block might be a missed new lesson: surface it rather than guessing.
           if (looksLikeUnknownClassCode_(cell)) parserWarnings.push({
-            day: col.day, time: fmtMins_(t.mins), room: cur.offsite ? 'Offsite' : cur.room,
+            day: col.day, time: fmtMins_(t.mins), room: cur.offsite ? 'Offsite' : cur.online ? 'Online' : cur.room,
             message: 'Possible new class code "' + cell + '" inside "' +
               (cur.code || 'unlabelled block') + '". Check whether this starts another lesson.'
           });
@@ -529,13 +562,16 @@ function parseWeek_(fileId) {
         return;
       }
       close();
-      // IBC lessons are always offsite, regardless of the spreadsheet column.
-      const offsite = !!col.offsite || isIbcClassCode_(cell);
-      const room = offsite ? '' : col.room;
-      const assigned = resolveTeacherColour_(colour, { room: room, offsite: offsite }, colourMap);
+      // An explicit ONLINE heading wins over an inferred IBC location.
+      // Elsewhere, IBC remains offsite as in older timetables.
+      const online = !!col.online;
+      const offsite = !online && (!!col.offsite || isIbcClassCode_(cell));
+      const room = offsite || online ? '' : col.room;
+      const assigned = uncolouredText ? null :
+        resolveTeacherColour_(colour, { room: room, offsite: offsite || online }, colourMap);
       const activity = isNonTeacherActivity_(assigned) ? assigned : null;
       cur = {
-        day: col.day, room: room, offsite: offsite,
+        day: col.day, room: room, offsite: offsite, online: online,
         start: t.mins, end: t.mins + 30,
         code: cell, notes: [], colour: colour, activity: activity,
         teacher: activity ? IGNORE : assigned || null,
@@ -548,7 +584,15 @@ function parseWeek_(fileId) {
   logUnknownColours_(unknown);
   // Rooms per day, for the free-room finder (not every day has every room).
   const rooms = {};
-  cols.forEach(col => { if (!col.offsite && col.room) (rooms[col.day] = rooms[col.day] || []).push(col.room); });
+  const teachingColumns = {};
+  cols.forEach(col => {
+    if (!col.offsite && !col.online && col.room) (rooms[col.day] = rooms[col.day] || []).push(col.room);
+    if (col.offsite || col.online) {
+      const kinds = teachingColumns[col.day] || (teachingColumns[col.day] = []);
+      const kind = col.online ? 'online' : 'offsite';
+      if (!kinds.includes(kind)) kinds.push(kind);
+    }
+  });
 
   return {
     // Every coloured block is returned, so free rooms can be worked out;
@@ -556,7 +600,7 @@ function parseWeek_(fileId) {
     classes: classes.map(k => {
       // "o.l." (or "OL", "online") anywhere in the block means an online class.
       const isOL = t => /^(o\.?\s?l\.?|online)$/i.test(t.trim());
-      const online = isOL(k.code || '') || k.notes.some(isOL);
+      const online = !!k.online || isOL(k.code || '') || k.notes.some(isOL);
       return {
         day: k.day, room: k.room, offsite: !!k.offsite,
         start: fmtMins_(k.start), end: fmtMins_(k.end),
@@ -569,6 +613,7 @@ function parseWeek_(fileId) {
       };
     }),
     rooms: rooms,
+    teachingColumns: teachingColumns,
     slots: times.map(t => fmtMins_(t.mins)),
     holidayDays: holidayDays,
     parserWarnings: parserWarnings,
@@ -942,7 +987,7 @@ function validateWeek_(parsed) {
   const push = (severity, kind, message, c) => all.push({
     severity: severity, kind: kind, message: message,
     day: (c && c.day) || '', time: (c && c.start) || (c && c.time) || '',
-    room: (c && (c.offsite ? 'Offsite' : c.room)) || ''
+    room: (c && (c.offsite ? 'Offsite' : c.online ? 'Online' : c.room)) || ''
   });
   (parsed.parserWarnings || []).forEach(w =>
     push('warning', 'possible-class', w.message, { day: w.day, time: w.time, room: w.room }));
@@ -956,7 +1001,9 @@ function validateWeek_(parsed) {
     if (!c.ignored && c.status !== 'uncertain' && !c.teacher && !unknown[c.colour || 'unknown']) {
       unknown[c.colour || 'unknown'] = true;
       push('warning', 'unassigned-colour',
-        'Unassigned timetable colour ' + (c.colour || '(missing)') + ': lessons using it are hidden from teachers.',
+        c.colour === '#ffffff' ?
+          'Named teaching column has lesson text without a usable teacher fill. Confirm the colour in the source sheet.' :
+          'Unassigned timetable colour ' + (c.colour || '(missing)') + ': lessons using it are hidden from teachers.',
         c);
     }
     if (c.code === '(no label)' || !String(c.code || '').trim()) {
@@ -1044,22 +1091,25 @@ function readGrid_(fileId) {
   const res = Sheets.Spreadsheets.get(fileId, {
     ranges: ["'" + sheet.getName().replace(/'/g, "''") + "'"],
     includeGridData: true,
-    fields: 'sheets.data.rowData.values(formattedValue,effectiveFormat.backgroundColor)',
+    fields: 'sheets.data.rowData.values(formattedValue,effectiveFormat(backgroundColor,backgroundColorStyle))',
   });
   const rows = (res.sheets[0].data[0].rowData || []);
-  const text = [], bg = [];
+  const text = [], bg = [], missingFill = [];
   for (let r = 0; r < nRows; r++) {
     const vals = (rows[r] && rows[r].values) || [];
-    const t = [], b = [];
+    const t = [], b = [], missing = [];
     for (let c = 0; c < nCols; c++) {
       const cell = vals[c] || {};
       t.push(cell.formattedValue || '');
-      const col = cell.effectiveFormat && cell.effectiveFormat.backgroundColor;
+      const format = cell.effectiveFormat || {};
+      const col = (format.backgroundColorStyle && format.backgroundColorStyle.rgbColor) ||
+        format.backgroundColor;
       b.push(col ? toHex_(col) : '#ffffff');   // no format at all = white
+      missing.push(!col);
     }
-    text.push(t); bg.push(b);
+    text.push(t); bg.push(b); missingFill.push(missing);
   }
-  return { text: text, bg: bg };
+  return { text: text, bg: bg, missingFill: missingFill };
 }
 function toHex_(c) {
   const h = v => ('0' + Math.round((v || 0) * 255).toString(16)).slice(-2);

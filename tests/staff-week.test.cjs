@@ -42,10 +42,11 @@ const {masterWeekModel,masterColours,masterArrange,render} = sandbox.api;
 const lesson = (overrides={})=>({day:'MON',start:'10:00',end:'11:00',room:'2',code:'B2',teacher:'Alex',colour:'#123456',status:'confirmed',...overrides});
 const week = {found:true,mondayIso:'2026-12-14T12:00:00Z',mondayLabel:'14 Dec',
   teachers:['Alex','Zoe'],holidayDays:['WED'],slots:['09:00','09:30','10:00','10:30','11:00'],
-  rooms:{MON:['12','2','1'],TUE:['1','2'],WED:['1']},classes:[
+  rooms:{MON:['12','2','1'],TUE:['1','2'],WED:['1']},teachingColumns:{TUE:['online'],FRI:['offsite','online']},classes:[
     lesson(), lesson({start:'10:30',end:'11:30',code:'Overlap',teacher:'Zoe'}),
     lesson({room:'1',start:'09:00',end:'09:30',code:'First',notes:'<script> & "',colour:'red;display:none'}),
     lesson({day:'TUE',room:'',offsite:true,code:'Offsite'}),
+    lesson({day:'TUE',room:'',online:true,code:'Online lesson'}),
     lesson({teacher:null,previousTeacher:'Zoe',colour:'#d9ead3',code:'Pending'}),
     lesson({teacher:null,room:'12',code:'Unassigned'}),
     lesson({ignored:true,teacher:null,room:'12',code:'PRIVATE',notes:'PRIVATE'}),
@@ -57,8 +58,9 @@ const before=JSON.stringify(week);
 const model=masterWeekModel(week);
 assert.equal(model.first,540); assert.equal(model.last,690);
 assert.deepEqual(Array.from(model.days[0].lanes,l=>l.label),['1','2','12']);
-assert.deepEqual(Array.from(model.days[1].lanes,l=>l.label),['1','2','Offsite']);
-assert.equal(model.lessons.length,8);
+assert.deepEqual(Array.from(model.days[1].lanes,l=>l.label),['1','2','Offsite','Online']);
+assert.deepEqual(Array.from(model.days[4].lanes,l=>l.label),['Offsite','Online']);
+assert.equal(model.lessons.length,9);
 assert.equal(masterArrange(model.days[0].lanes[1].lessons).length,3);
 assert.equal(masterArrange(model.days[0].lanes[1].lessons)[0].count,3);
 assert.equal(masterColours('#ffffff').fg,'#000000');
@@ -72,7 +74,7 @@ assert.equal(nodes.weeks.hidden,false); assert.equal(nodes.weekDisplay.hidden,tr
 assert.equal(nodes.calBtn.hidden,true); assert.equal(nodes.calPanel.hidden,true);
 assert.equal(classes.wide,true); assert.equal(classes['master-wrap'],true);
 assert.equal(scroller.scrollLeft,123); assert.equal(scroller.scrollTop,45);
-assert.match(out.innerHTML,/grid-template-columns:52px repeat\(9, minmax\(78px, 1fr\)\)/);
+assert.match(out.innerHTML,/grid-template-columns:52px repeat\(11, minmax\(78px, 1fr\)\)/);
 assert.match(out.innerHTML,/Monday 14/);
 assert.match(out.innerHTML,/School closed/);
 assert.match(out.innerHTML,/--block-bg:#123456;--block-fg:#ffffff;top:64px;height:64px/);
@@ -83,6 +85,7 @@ assert.match(out.innerHTML,/Unassigned/);
 assert.match(out.innerHTML,/Occupied/);
 assert.match(out.innerHTML,/Pre-test/);
 assert.match(out.innerHTML,/Offsite/);
+assert.match(out.innerHTML,/Online lesson/);
 assert.match(out.innerHTML,/data-master-day="FRI"/);
 assert.equal(JSON.stringify(week),before);
 sandbox.offset=1;render();assert.match(out.innerHTML,/No timetable yet for the week of 21 Dec/);

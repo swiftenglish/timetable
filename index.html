@@ -1599,14 +1599,18 @@
     const ends = slots.map(t => t + 30).concat(lessons.map(c => time(c.end)));
     const first = Math.max(0, Math.floor(Math.min(...(starts.length ? starts : [480])) / 30) * 30);
     const last = Math.min(1440, Math.ceil(Math.max(...(ends.length ? ends : [1080])) / 30) * 30);
-    const roomKey = c => c.offsite ? 'offsite' : c.room ? 'room:' + c.room : 'other';
+    const roomKey = c => c.offsite ? 'offsite' : c.online ? 'online' : c.room ? 'room:' + c.room : 'other';
     const days = DAYS.map(([key, name]) => {
       const dayLessons = lessons.filter(c => c.day === key);
       const rooms = [...new Set([...(res.rooms?.[key] || []),
         ...dayLessons.filter(c => !c.offsite && c.room).map(c => c.room)]
         .filter(Boolean).map(String))].sort((a,b) => a.localeCompare(b, 'en-GB', {numeric:true}));
       const lanes = rooms.map(room => ({key:'room:' + room, label:room}));
-      if (dayLessons.some(c => c.offsite)) lanes.push({key:'offsite', label:'Offsite'});
+      const declared = res.teachingColumns?.[key] || [];
+      if (declared.includes('offsite') || dayLessons.some(c => roomKey(c) === 'offsite'))
+        lanes.push({key:'offsite', label:'Offsite'});
+      if (declared.includes('online') || dayLessons.some(c => roomKey(c) === 'online'))
+        lanes.push({key:'online', label:'Online'});
       if (dayLessons.some(c => roomKey(c) === 'other')) lanes.push({key:'other', label:'Other'});
       if (!lanes.length) lanes.push({key:'other', label:'—'});
       return {key, name, lanes:lanes.map(lane => ({...lane,
@@ -2119,7 +2123,7 @@
     const close = toMins(res.slots[res.slots.length - 1]) + 30;
     const rooms = [...new Set(res.rooms[day] || [])];
     // Keep uncertain blocks unavailable: a pending class may still need the room.
-    const used = res.classes.filter(c => c.day === day && !c.offsite);
+    const used = res.classes.filter(c => c.day === day && !c.offsite && !c.online);
     const free = rooms.map(r => {
       const inRoom = used.filter(c => c.room === r);
       // A room is usable only when every minute of the chosen interval is free.
