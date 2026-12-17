@@ -44,7 +44,7 @@ const week = {found:true,mondayIso:'2026-12-14T12:00:00Z',mondayLabel:'14 Dec',
   teachers:['Alex','Zoe'],holidayDays:['WED'],slots:['09:00','09:30','10:00','10:30','11:00'],
   rooms:{MON:['12','2','1'],TUE:['1','2'],WED:['1']},teachingColumns:{TUE:['online'],FRI:['offsite','online']},classes:[
     lesson(), lesson({start:'10:30',end:'11:30',code:'Overlap',teacher:'Zoe'}),
-    lesson({room:'1',start:'09:00',end:'09:30',code:'First',notes:'<script> & "',colour:'red;display:none'}),
+    lesson({room:'1',start:'09:00',end:'09:30',code:'First <script> & "',notes:'PRIVATE FREE TEXT',colour:'red;display:none'}),
     lesson({day:'TUE',room:'',offsite:true,code:'Offsite'}),
     lesson({day:'TUE',room:'',online:true,code:'Online lesson'}),
     lesson({teacher:null,previousTeacher:'Zoe',colour:'#d9ead3',code:'Pending'}),
@@ -79,6 +79,7 @@ assert.match(out.innerHTML,/Monday 14/);
 assert.match(out.innerHTML,/School closed/);
 assert.match(out.innerHTML,/--block-bg:#123456;--block-fg:#ffffff;top:64px;height:64px/);
 assert.match(out.innerHTML,/&lt;script&gt; &amp; &quot;/);
+assert.doesNotMatch(out.innerHTML,/PRIVATE FREE TEXT|data-notes=/);
 assert.doesNotMatch(out.innerHTML,/red;display:none|CLOSED-LESSON|INVALID|PRIVATE|<script>/);
 assert.match(out.innerHTML,/previous assignment only/);
 assert.match(out.innerHTML,/Unassigned/);

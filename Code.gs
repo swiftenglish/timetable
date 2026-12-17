@@ -76,7 +76,7 @@ const CLASS_PREFIXES = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', '121', '122', '123',
 // week's and next week's files and keeps the result ready in the cache. The page
 // arrives with that data already inside it, so opening the app doesn't wait on
 // Drive or the timetable sheets.
-const SNAPSHOT_KEY = 'snapshot_v22';
+const SNAPSHOT_KEY = 'snapshot_v23';
 const CHANGE_HISTORY_PREFIX = 'teacherChangeHistory_v1_';
 const CACHE_SECONDS = 6 * 60 * 60;   // the longest Apps Script allows
 
@@ -206,7 +206,7 @@ function buildWeek_(offset, weeks, teachers, mapKey) {
           day: '', time: '', room: '' }] }
     };
   }
-  const key = 'parse13_' + week.id + '_' + week.modified + '_' + mapKey;
+  const key = 'parse14_' + week.id + '_' + week.modified + '_' + mapKey;
   const hit = getBig_(key);
   let parsed = hit ? JSON.parse(hit) : null;
   if (!parsed) {
@@ -554,8 +554,8 @@ function parseWeek_(fileId) {
           // block might be a missed new lesson: surface it rather than guessing.
           if (looksLikeUnknownClassCode_(cell)) parserWarnings.push({
             day: col.day, time: fmtMins_(t.mins), room: cur.offsite ? 'Offsite' : cur.online ? 'Online' : cur.room,
-            message: 'Possible new class code "' + cell + '" inside "' +
-              (cur.code || 'unlabelled block') + '". Check whether this starts another lesson.'
+            message: 'Possible new class code inside "' +
+              (cur.code || 'unlabelled block') + '". Review the source sheet.'
           });
           cur.notes.push(cell);
         }
@@ -605,7 +605,6 @@ function parseWeek_(fileId) {
         day: k.day, room: k.room, offsite: !!k.offsite,
         start: fmtMins_(k.start), end: fmtMins_(k.end),
         code: isOL(k.code || '') ? 'Online class' : (k.code || '(no label)'),
-        notes: k.notes.filter(n => !isOL(n)).join(' / '),
         online: online,
         colour: k.colour, teacher: k.teacher === IGNORE ? null : k.teacher,
         ignored: k.teacher === IGNORE, activity: k.activity || null,
@@ -629,11 +628,11 @@ function historyIdentity_(c) {
 }
 function historyClass_(c, teacher) {
   return {day:c.day,start:c.start,end:c.end,room:c.room||'',offsite:!!c.offsite,
-    online:!!c.online,code:c.code||'',notes:c.notes||'',
+    online:!!c.online,code:c.code||'',
     status:c.status==='uncertain'?'uncertain':'confirmed',teacher:teacher};
 }
 function historySignature_(c) {
-  return JSON.stringify([historyIdentity_(c),c.status,c.notes||'',c.teacher]);
+  return JSON.stringify([historyIdentity_(c),c.status,c.teacher]);
 }
 // Script Properties have a per-value size limit. Split an entire week's
 // baseline + capped events into small chunks and commit the manifest last.
@@ -739,8 +738,15 @@ function attachSharedChanges_(weeks) {
       const last=prior?prior.last.filter(p=>!closed.has(p.day)):[];
       const current=provenTeacherLessons_(week.classes,last);
       const newEvents=prior?diffTeacherLessons_(last,current):[];
+      // Strip legacy notes and suppress historical note-only change alerts.
       const events=prior?prior.events.filter(e=>
-        !closed.has((e.current||e.previous||{}).day)).slice(-249):[];
+        !closed.has((e.current||e.previous||{}).day) &&
+        !(e.kind==='Changed'&&e.current&&e.previous&&
+          historySignature_(e.current)===historySignature_(e.previous)))
+        .slice(-249).map(e=>({...e,
+          current:e.current?historyClass_(e.current,e.current.teacher):null,
+          previous:e.previous?historyClass_(e.previous,e.previous.teacher):null
+        })):[];
       let nextId=prior?Number(prior.nextId||1):1;
       newEvents.forEach(event=>{
         event.id=String(week.mondayIso).slice(0,10)+':'+(nextId++);
@@ -1226,7 +1232,6 @@ function icsFeed_(teacher) {
       lines.push('BEGIN:VEVENT', 'UID:' + uid + '@swift-timetable', 'DTSTAMP:' + stamp,
         'DTSTART:' + utc(start), 'DTEND:' + utc(end), 'SUMMARY:' + esc(c.code),
         'LOCATION:' + esc(c.offsite ? 'Offsite' : c.online ? 'Online' : 'Room ' + c.room));
-      if (c.notes) lines.push('DESCRIPTION:' + esc(c.notes));
       lines.push('END:VEVENT');
     });
   });
