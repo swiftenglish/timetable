@@ -143,7 +143,7 @@ assert.equal(api.isDecorativeCell_('12', '#B7B7B7', false), false);
 assert.equal(api.isDecorativeCell_('1', '#b7b7b7', false), false);
 assert.equal(api.isDecorativeCell_('', '#B7B7B7', true), true);
 assert.equal(api.isDecorativeCell_('', '#e5d8f6', true), false);
-const publicCode = vm.runInNewContext(code+'\npublicLessonCode;');
+const publicCode = vm.runInNewContext(code+'\npublicLessonCode_;');
 for(const [raw,expected] of [
   ['121 ZZ (only Thursdays)','121 ZZ'],['122 PP coordinator note','122 PP'],
   ['121 R O.L.','121 R'],['B2 + 46','B2+ 46'],['C1+ 74.2','C1+ 74.2'],
