@@ -65,11 +65,20 @@ assert.match(selector('  .appearance-menu > summary'),/min-height:\s*44px/);
 assert.match(css,/\.linkbtn#calBtn\s*\{[^}]*min-height: 44px/s);
 assert.match(css,/\.display-buttons button\s*\{[^}]*min-height:\s*44px/s);
 assert.match(css,/\.views button\s*\{[^}]*min-height:\s*48px/s);
+assert.doesNotMatch(css, /\.views button\[data-view="staff"\]\s*\{[^}]*border-inline-start\s*:/, "Master navigation must not have a stray divider");
 assert.match(css,/\.body\s*\{[^}]*border-left:\s*6px solid var\(--c\)/s,
   'Teacher lesson colours must remain visible');
 
 // Appearance and technical source details have accessible controls but do
 // not take up prominent space on Home or My week.
+assert.match(html,/<div class="app-topbar">[\s\S]*?<p class="brand-label">Timetable<\/p>\s*<details class="appearance-menu">/);
+assert.equal((html.match(/<p class="brand-label">Timetable<\/p>/g)||[]).length,1);
+assert.match(css,/\.master-options\s*\{[^}]*display:grid[^}]*border:1px solid var\(--line\)/s);
+assert.match(css,/\.master-choice\s*\{[^}]*border:0; background:transparent/s);
+assert.match(css,/\.master-choice button, \.master-jump button\s*\{[^}]*min-height:44px/s);
+assert.match(css,/\.master-wrap \.weeks button\[aria-pressed="true"\]\s*\{[^}]*background:var\(--now\)/s);
+assert.match(css,/@media\(max-width:350px\)\s*\{[\s\S]*?\.master-options\s*\{\s*grid-template-columns:minmax\(0,1fr\)/);
+assert.match(css,/\.master-event\s*\{[^}]*border-radius: 3px; background: var\(--block-bg\); color: var\(--block-fg\)/s);
 assert.match(html,/<details class="appearance-menu">/);
 assert.match(html,/<summary aria-label="Appearance settings">/);
 assert.match(html,/<select id="appearance" aria-label="Colour theme">/);
@@ -94,7 +103,7 @@ assert.equal(manifest.background_color,'#f7f8fa');
 assert.equal(manifest.theme_color,'#f7f8fa');
 assert.match(html,/<meta name="theme-color" content="#f7f8fa">/);
 assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'),
-  /swift-timetable-shell-2026-12-staff-workspace/);
+  /swift-timetable-shell-2026-12-master-calm/);
 for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))
   new vm.Script(m[1]);
 console.log('PASS: visual design tokens, Material contrast, concise Home, accessible controls and PWA fallback.');
