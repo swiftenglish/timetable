@@ -23,20 +23,20 @@ const oneLine = prefix => {
 };
 const nodes = Object.fromEntries(['title','sub','weeks','roomPick','weekDisplay','calBtn','calPanel','sourceDetails'].map(id => [id, {}]));
 const scroller = {scrollLeft:123, scrollTop:45};
-const out = {querySelector: () => scroller}, sel = {value:'Alex'}, classes = {};
+const out = {querySelector: selector => selector === '.master-scroll' ? scroller : null}, sel = {value:'Alex'}, classes = {};
 let personalRender = 0;
 const sandbox = {$:id=>nodes[id], out, sel, APP_URL:'https://example.invalid/',
   document:{querySelector:()=>({classList:{toggle:(name,value)=>classes[name]=value}})},
   updateSourceStatus(){}, syncWeekMode(){}, teacherLessons:()=>[],
   renderToday:()=>personalRender++, renderWeek:()=>personalRender++,
-  view:'staff', offset:0, weekMode:'calendar', data:{}};
+  view:'staff', offset:0, weekMode:'calendar', data:{}, masterModeChoice:'week', masterDensity:'compact', masterDay:'MON', masterWeekKey:'2026-12-14T12:00:00Z', masterRenderKey:'2026-12-14T12:00:00Z|week|compact|', store:{get:()=>null},window:{}};
 vm.createContext(sandbox);
 vm.runInContext([
   oneLine('const DAYS ='), oneLine('const isUncertain ='),
   section('  function isSchoolClosedDay(', '  function closedDayCard('),
   section('  function render() {', '  function renderWeek(res, mine)'),
   ...['function dayDate(', 'function byStart(', 'function toMins(', 'function fmtTime(', 'function esc('].map(oneLine),
-  'this.api = {masterWeekModel, masterColours, masterArrange, render};'
+  'this.api = {masterWeekModel, masterColours, masterArrange, masterMode, masterAgenda, render};'
 ].join('\n'), sandbox);
 const {masterWeekModel,masterColours,masterArrange,render} = sandbox.api;
 const lesson = (overrides={})=>({day:'MON',start:'10:00',end:'11:00',room:'2',code:'B2',teacher:'Alex',colour:'#123456',status:'confirmed',...overrides});
@@ -68,13 +68,13 @@ assert.equal(masterColours('#000000').fg,'#ffffff');
 assert.equal(masterColours('red;display:none').bg,'#e1e5eb');
 sandbox.data={0:week,1:{found:false,mondayLabel:'21 Dec'}};
 render();
-assert.equal(nodes.title.textContent,'Master timetable');
+assert.equal(nodes.title.textContent,'Master');
 assert.equal(sel.hidden,true); assert.equal(sel.value,'Alex');
 assert.equal(nodes.weeks.hidden,false); assert.equal(nodes.weekDisplay.hidden,true);
 assert.equal(nodes.calBtn.hidden,true); assert.equal(nodes.calPanel.hidden,true);
 assert.equal(classes.wide,true); assert.equal(classes['master-wrap'],true);
 assert.equal(scroller.scrollLeft,123); assert.equal(scroller.scrollTop,45);
-assert.match(out.innerHTML,/grid-template-columns:52px repeat\(11, minmax\(78px, 1fr\)\)/);
+assert.match(out.innerHTML,/grid-template-columns:52px repeat\(11, minmax\(92px, 1fr\)\)/);
 assert.match(out.innerHTML,/Monday 14/);
 assert.match(out.innerHTML,/School closed/);
 assert.match(out.innerHTML,/--block-bg:#123456;--block-fg:#ffffff;top:64px;height:64px/);
@@ -88,7 +88,21 @@ assert.match(out.innerHTML,/Pre-test/);
 assert.match(out.innerHTML,/Offsite/);
 assert.match(out.innerHTML,/Online lesson/);
 assert.match(out.innerHTML,/data-master-day="FRI"/);
+assert.match(out.innerHTML,/Single day/);
+assert.match(out.innerHTML,/Full week/);
+assert.match(out.innerHTML,/master-agenda-table/);
+assert.match(out.innerHTML,/scope="col"/);
 assert.equal(JSON.stringify(week),before);
+sandbox.masterModeChoice='day';sandbox.masterDay='TUE';sandbox.masterDensity='comfortable';
+render();
+assert.match(out.innerHTML,/repeat\(4, minmax\(132px, 1fr\)\)/);
+assert.match(out.innerHTML,/data-master-day="TUE" aria-pressed="true"/);
+assert.match(out.innerHTML,/Online lesson/);
+assert.doesNotMatch(out.innerHTML,/data-day="MON"/);
+assert.match(out.innerHTML,/--row-height:52px/);
+sandbox.masterDay='WED';render();
+assert.match(out.innerHTML,/School closed/);
+sandbox.masterModeChoice='week';sandbox.masterDensity='compact';
 sandbox.offset=1;render();assert.match(out.innerHTML,/No timetable yet for the week of 21 Dec/);
 sandbox.offset=0;sandbox.view='week';render();
 assert.equal(sel.hidden,false);assert.equal(sel.value,'Alex');

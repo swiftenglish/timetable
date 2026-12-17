@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Swift timetable</title>
 <link rel="manifest" href="manifest.json">
@@ -14,16 +15,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --paper: #f5f7fa; --surface: #ffffff; --ink: #18202e; --muted: #5a6475;
-    --line: #dce1e8; --control-line: #7c8798; --mine: #2c2a5b;
-    --now: #ebeaf5; --chg: #8a4600; --chg-bg: #fff0d9;
+    --paper: #f7f8fa; --surface: #ffffff; --ink: #1c2531; --muted: #647082;
+    --line: #e1e5eb; --control-line: #7c8798; --mine: #2c2a5b;
+    --now: #f0eef9; --chg: #8a4600; --chg-bg: #fdf2e3;
     --radius-panel: 10px; --radius-control: 10px; --radius-event: 7px;
     color-scheme: light dark;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --paper: #12161d; --surface: #1b212b; --ink: #e9edf3; --muted: #9aa4b4;
-            --line: #2c3442; --control-line: #909bad; --mine: #b4b1ee;
-            --now: #25243d; --chg: #ffcf8a; --chg-bg: #3a2b14; }
+    :root { --paper: #11151c; --surface: #1b212a; --ink: #f0f2f6; --muted: #b2bccb;
+            --line: #313a46; --control-line: #909bad; --mine: #b4b1ee;
+            --now: #302f42; --chg: #ffcf8a; --chg-bg: #392e21; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--paper); color: var(--ink);
@@ -336,26 +337,6 @@
 
   /* Editorial cleanup: calm hierarchy, plain surfaces, and fewer decorative boxes.
      Keep the teachers' real timetable colours as the only saturated accents. */
-  :root {
-    --paper: #f7f8fa;
-    --surface: #fff;
-    --ink: #1c2531;
-    --muted: #647082;
-    --line: #e1e5eb;
-    --now: #f0eef9;
-    --chg-bg: #fdf2e3;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --paper: #11151c;
-      --surface: #1b212a;
-      --ink: #f0f2f6;
-      --muted: #b2bccb;
-      --line: #313a46;
-      --now: #302f42;
-      --chg-bg: #392e21;
-    }
-  }
   body { line-height: 1.48; }
   .wrap { padding-top: 16px; }
   .logo { margin: 0 0 2px; }
@@ -371,13 +352,10 @@
   h1 { font-size: clamp(24px, 5vw, 29px); letter-spacing: -.025em; }
   .sub { font-size: 14px; line-height: 1.5; margin-top: 0; }
   header { gap: 10px; }
-  .views { border-radius: 10px; box-shadow: none; }
-  .views button { border-radius: 7px; }
+  .views { box-shadow: none; }
   .syncbar { margin-bottom: 12px; }
   .sync-dot { width: 6px; height: 6px; }
   .week-display > span { font-size: 13px; font-weight: 400; }
-  .display-buttons { border-radius: 8px; }
-  .display-buttons button { border-radius: 5px; }
   .day { margin-top: 19px; }
   .day h2 {
     margin: 0 0 6px;
@@ -595,7 +573,7 @@
   /* Teacher home: essential information first, without a second dashboard UI. */
   .home-dashboard { display: grid; gap: 12px; }
   .home-primary {
-    border-left: 3px solid var(--mine);
+    border: 1px solid var(--mine);
     background: var(--now);
     border-radius: var(--radius-panel);
     padding: 14px 16px;
@@ -731,13 +709,6 @@
       --mine: #d0bcff; --now: #4f378b; --chg: #ffb95c; --chg-bg: #633e13;
     }
   }
-  :root[data-theme="material"] .views {
-    border-radius: 24px;
-    background: var(--surface);
-  }
-  :root[data-theme="material"] .views button {
-    border-radius: 20px;
-  }
   :root[data-theme="material"] .views button[aria-pressed="true"] {
     background: var(--now);
     color: var(--ink);
@@ -796,7 +767,7 @@
   }
   @media (max-width: 700px) {
     :root[data-layout="desktop"] body {
-      min-width: 800px;
+      min-width: 0;
     }
     :root[data-layout="desktop"] .wrap {
       width: 100%; max-width: 650px;
@@ -895,7 +866,7 @@
     font-variant-numeric: tabular-nums; line-height: 16px; }
   .master-lane { position: relative; min-width: 0; border-right: 1px solid var(--line);
     background-image: repeating-linear-gradient(to bottom, var(--line) 0,
-      var(--line) 1px, transparent 1px, transparent 32px); }
+      var(--line) 1px, transparent 1px, transparent var(--row-height, 32px)); }
   .master-day-end { border-right: 2px solid var(--control-line); }
   .master-closed { background-color: var(--paper); }
   .master-event { position: absolute; display: block; overflow: hidden; text-align: center;
@@ -905,13 +876,64 @@
   .master-event strong, .master-event small { display: block; overflow: hidden;
     text-overflow: ellipsis; white-space: nowrap; }
   .master-event strong { font-weight: 700; font-size: 12px; }
-  .master-event small { font-size: 10px; }
+  .master-event small { font-size: 12px; }
   .master-event.uncertain { border: 2px dashed #465943; }
   .master-event:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; z-index: 2; }
   .master-jump { display: flex; gap: 4px; flex-wrap: wrap; margin: 8px 0; }
   .master-jump button { background: var(--surface); color: var(--ink); font: inherit;
     font-size: 12px; border: 1px solid var(--control-line); border-radius: 4px;
-    padding: 6px 10px; cursor: pointer; min-height: 36px; }
+    padding: 6px 10px; cursor: pointer; min-height: 44px; }
+
+  /* Staff workspace: shared control geometry, compact hierarchy, source
+     freshness and two Master layouts. Actual lesson colours stay unchanged. */
+  :root { --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; }
+  .views, .display-buttons, .master-choice { border-radius:var(--radius-control); }
+  .views button, .display-buttons button, .change-summary button, .btn,
+  .master-jump button, .master-choice button { border-radius:var(--radius-control); min-height:44px; }
+  .views button { min-height:48px; }
+  .views button[data-view="staff"] { border-inline-start:1px solid var(--line); }
+  .views button[data-view="today"], .views button[data-view="week"] { font-weight:700; }
+  .syncbar button { min-height:44px; padding:8px; }
+  .syncbar.warn { color:var(--chg); }
+  .field-label { display:grid; gap:var(--space-1); min-width:0; color:var(--muted); font-size:13px; }
+  .field-label select { min-width:0; }
+  .secondary-tools { margin-top:var(--space-4); border-top:1px solid var(--line); }
+  .secondary-tools:has(#calBtn[hidden]) { display:none; }
+  .master-toolbar { position:sticky; top:0; z-index:8; background:var(--paper); padding:var(--space-2) 0; }
+  .master-options { display:flex; flex-wrap:wrap; gap:var(--space-2); justify-content:space-between; }
+  .master-choice { display:flex; gap:var(--space-1); padding:var(--space-1); background:var(--surface); border:1px solid var(--line); }
+  .master-choice button, .master-jump button { font:inherit; font-size:14px; color:var(--ink); background:var(--surface); border:1px solid var(--control-line); padding:6px 10px; cursor:pointer; }
+  .master-choice button[aria-pressed="true"],.master-jump button[aria-pressed="true"] { background:var(--now); border-color:var(--mine); color:var(--ink); font-weight:700; }
+  .master-jump { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:var(--space-1); }
+  .master-jump button { padding:5px 3px; white-space:nowrap; }
+  .master-context { margin:var(--space-1) 0 0; font-size:13px; color:var(--muted); }
+  .master-scroll { max-height:65vh; max-height:65dvh; }
+  .master-scroll.comfortable .master-event strong { font-size:13px; white-space:normal; overflow-wrap:anywhere; }
+  .master-scroll.comfortable .master-event small { font-size:12px; white-space:normal; overflow-wrap:anywhere; }
+  .master-scroll.compact .master-event strong { font-size:12px; }
+  .master-agenda { margin:0 0 var(--space-2); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .master-agenda summary { cursor:pointer; padding:12px 0; min-height:44px; color:var(--mine); font-weight:700; font-size:14px; }
+  .master-agenda-scroll { overflow:auto; max-width:100%; }
+  .master-agenda-table { border-collapse:collapse; width:100%; font-size:14px; text-align:left; }
+  .master-agenda-table caption { text-align:left; font-weight:700; padding:8px 0; }
+  .master-agenda-table th,.master-agenda-table td { border-bottom:1px solid var(--line); padding:8px; vertical-align:top; }
+  .master-agenda-table thead th { background:var(--surface); }
+  .master-agenda-table td:first-child { white-space:nowrap; font-variant-numeric:tabular-nums; }
+  @media(max-width:700px) {
+    :root[data-layout="desktop"] .wrap, :root[data-layout="desktop"] .wrap.wide { max-width:100%; padding-inline:12px; }
+    :root[data-layout="desktop"] .wrap.master-wrap { max-width:100%; }
+    .three { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .three .field-label:last-child { grid-column:1/-1; }
+    .master-options { gap:4px; }
+    .master-choice { padding:2px; gap:2px; }
+    .master-choice button { font-size:13px; padding:6px; }
+    .master-jump button { font-size:12px; }
+    .master-toolbar { padding-top:4px; }
+    .master-scroll { max-height:58vh; max-height:58dvh; }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    .views button { transition:none; }
+  }
 </style>
 </head>
 <body>
@@ -949,7 +971,7 @@
             <option value="desktop">Desktop</option>
           </select>
         </label>
-        <p class="appearance-help">Desktop view may appear smaller on a phone. Pinch to zoom.</p>
+        <p class="appearance-help">Desktop keeps the wider workspace. Timetable grids scroll independently on small screens.</p>
       </div>
     </details>
   </div>
@@ -980,11 +1002,9 @@
   </details>
 
   <header>
-    <h1 id="title">My timetable</h1>
+    <h1 id="title">Home</h1>
     <div class="sub" id="sub"></div>
     <select id="teacher" aria-label="Your name"><option value="">Choose your name</option></select>
-    <button type="button" class="linkbtn" id="calBtn" hidden>Subscribe to calendar</button>
-    <div class="panel" id="calPanel" hidden></div>
     <div class="panel" id="tip" hidden>
       <p><b>Tip:</b> put this page on your home screen so it opens like an app.</p>
       <ul>
@@ -1005,16 +1025,20 @@
       </div>
     </div>
     <div class="three" id="roomPick" hidden>
-      <select id="rDay" aria-label="Day"></select>
-      <select id="rTime" aria-label="Start time"></select>
-      <select id="rDuration" aria-label="Required free duration">
+      <label class="field-label">Day<select id="rDay" aria-label="Day"></select></label>
+      <label class="field-label">Start time<select id="rTime" aria-label="Start time"></select></label>
+      <label class="field-label">Duration<select id="rDuration" aria-label="Required free duration">
         <option value="30">30 min free</option>
         <option value="60">60 min free</option>
         <option value="90">90 min free</option>
-      </select>
+      </select></label>
     </div>
   </header>
-  <main id="out"><p class="status">Loading the timetable…</p></main>
+  <main id="out"><p class="status" role="status">Loading the timetable…</p></main>
+  <footer class="secondary-tools">
+    <button type="button" class="linkbtn" id="calBtn" hidden>Subscribe to calendar</button>
+    <div class="panel" id="calPanel" hidden></div>
+  </footer>
   <dialog id="lessonDialog" class="lesson-dialog" aria-labelledby="lessonTitle">
     <form method="dialog"><button type="submit" class="dialog-close">Close</button></form>
     <p class="eyebrow">Lesson details</p>
@@ -1108,7 +1132,6 @@
   checkPhoneViewport();
 
   const MOBILE_VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover';
-  const DESKTOP_VIEWPORT = 'width=820, viewport-fit=cover';
   function applyLayout(choice) {
     const mode = ['mobile', 'desktop'].includes(choice) ? choice : 'auto';
     const control = $('layoutMode');
@@ -1119,8 +1142,7 @@
     const viewport = document.querySelector &&
       document.querySelector('meta[name="viewport"]');
     if (viewport && typeof viewport.setAttribute === 'function')
-      viewport.setAttribute('content', mode === 'desktop' ?
-        DESKTOP_VIEWPORT : MOBILE_VIEWPORT);
+      viewport.setAttribute('content', MOBILE_VIEWPORT);
     store.set('layoutMode', mode);
     const shortcut = $('desktopLayoutHint');
     if (shortcut) {
@@ -1142,6 +1164,9 @@
   applyLayout(store.get('layoutMode'));
 
   let weekMode = store.get('weekMode') === 'calendar' ? 'calendar' : 'list';
+  let masterModeChoice = ['day','week'].includes(store.get('masterMode')) ? store.get('masterMode') : 'auto';
+  let masterDensity = ['compact','comfortable'].includes(store.get('masterDensity')) ? store.get('masterDensity') : 'auto';
+  let masterDay = '', masterWeekKey = '', masterRenderKey = '';
 
   // ---------- controls ----------
   document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
@@ -1230,13 +1255,22 @@
     const offline = !navigator.onLine;
     const outdated = isFresh && lastCheckedAt > 0 &&
       Date.now() - lastCheckedAt > 15 * 60000;
+    const selected = data[offset];
+    const scan = sourceTimeLabel(selected?.sourceCheckedAt);
+    const schoolHour = Number(new Intl.DateTimeFormat('en-GB', {
+      timeZone:'Europe/Madrid',hour:'2-digit',hourCycle:'h23'
+    }).format(new Date()));
+    const sourceLate = !!scan && Date.now()-Number(selected.sourceCheckedAt)>30*60000 &&
+      schoolHour>=7 && schoolHour<22;
     const label = offline ? (data[0] ? 'Offline · saved timetable' : 'Offline')
       : loading ? 'Checking for timetable updates…'
       : requestError ? (data[0] ? 'Unable to update · saved timetable' : 'Unable to connect')
       : outdated ? 'Update overdue · ' + checkedLabel()
-      : isFresh ? checkedLabel() : (data[0] ? 'Saved copy · ' + checkedLabel() : 'Waiting for timetable…');
+      : isFresh && sourceLate ? 'Source sync delayed · ' + scan
+      : isFresh && scan ? 'Source checked ' + scan
+      : isFresh ? 'Source check time unavailable' : (data[0] ? 'Saved copy · ' + checkedLabel() : 'Waiting for timetable…');
     $('syncStatus').textContent = label;
-    $('syncBar').classList.toggle('warn', offline || requestError || !isFresh || outdated);
+    $('syncBar').classList.toggle('warn', offline || requestError || !isFresh || outdated || sourceLate || !scan);
     $('refreshBtn').disabled = !!loading || offline;
     updateSourceStatus();
   }
@@ -1246,18 +1280,67 @@
     fetchAll();
   }
 
+  function publicLessonCode(value) {
+    const raw = String(value || '').split(/[\r\n]/)[0].trim();
+    if (!raw || raw === '(no label)') return '(no label)';
+    if (/^(?:o\.?\s?l\.?|online(?: class)?)$/i.test(raw)) return 'Online class';
+    if (/^pre[\s-]?test$/i.test(raw)) return 'Pre-test';
+    if (raw === 'Unrecognised lesson' || raw === 'Occupied') return raw;
+    // Keep the structured identifier, not the comment appended to the cell.
+    const text = raw.split(/[([{;|]/)[0].trim().replace(/\s+/g,' ');
+    const known = text.match(/^([1-9]\d{2}|[ABC][12](?:\s*\+)?|K\d{1,2}|IBC|DOM\.?|KET|PET|FCE|CAE|CPE|IELTS|TOEFL|MOVERS|STARTERS|FLYERS)(?=$|[\s.-])/i);
+    if (known) {
+      const prefix = known[1].replace(/\s+/g,'');
+      const tail = text.slice(known[0].length).trim();
+      const id = /^(-?\d{1,3}(?:\.\d{1,2})?[A-Z]?-?)(?=$|\s)/;
+      const group = /^([A-Z]{1,6})(?=$|\s)/;
+      const bits = [prefix];
+      if (/^[1-9]\d{2}$/.test(prefix)) {
+        const match = tail.match(id) || tail.match(group);
+        if (match && !/^(?:OL|ONLINE|FIN|SEM)$/i.test(match[1])) bits.push(match[1]);
+        return bits.join(' ');
+      }
+      const groupMatch = tail.match(group);
+      if (groupMatch && !/^(?:OL|ONLINE|FIN|SEM)$/i.test(groupMatch[1])) {
+        const after = tail.slice(groupMatch[0].length).trim();
+        const number = after.match(id);
+        if (number) { bits.push(groupMatch[1],number[1]); return bits.join(' '); }
+        if (!after) { bits.push(groupMatch[1]); return bits.join(' '); }
+      }
+      const number = tail.match(id);
+      if (number) {
+        bits.push(number[1]);
+        if (/^DOM\.?$/i.test(prefix)) {
+          const second = tail.slice(number[0].length).trim().match(/^([ABC][12]\+?|\d{1,3})(?=$|\s)/);
+          if (second) bits.push(second[1]);
+        }
+      }
+      return bits.join(' ');
+    }
+    // Existing named courses and unfamiliar structured codes remain available
+    // for review; do not publish arbitrary sentences as lesson identifiers.
+    return /^[A-Z][A-Z0-9+.-]{0,15}(?: \d{1,3}(?:\.\d{1,2})?[A-Z]?)?$/.test(text)
+      ? text : 'Unrecognised lesson';
+  }
+
   function withoutFreeText(week) {
     const clean = c => {
       if (!c) return c;
       const {notes, ...rest} = c;
-      return rest;
+      return {...rest, code:c.activity || publicLessonCode(c.code)};
     };
     const result = {...week};
     if (Array.isArray(week.classes)) result.classes = week.classes.map(clean);
     if (Array.isArray(week.changeEvents)) result.changeEvents = week.changeEvents
+      .map(e => ({...e, current:clean(e.current), previous:clean(e.previous)}))
       .filter(e => !(e.kind === 'Changed' && e.current && e.previous &&
-        sig(e.current) === sig(e.previous) && e.current.teacher === e.previous.teacher))
-      .map(e => ({...e, current:clean(e.current), previous:clean(e.previous)}));
+        sig(e.current) === sig(e.previous) && e.current.teacher === e.previous.teacher));
+    // Legacy APIs sometimes embedded raw source text in quoted diagnostic labels.
+    const diagnostic = i=>({...i, message:String(i.message || '').replace(/"([^"]*)"/g,
+      (_,raw)=>'"'+publicLessonCode(raw)+'"')});
+    if (week.validation && Array.isArray(week.validation.issues))
+      result.validation = {...week.validation, issues:week.validation.issues.map(diagnostic)};
+    if (Array.isArray(week.parserWarnings)) result.parserWarnings=week.parserWarnings.map(diagnostic);
     return result;
   }
 
@@ -1280,7 +1363,7 @@
       .catch(err => {
         requestError = true;
         if (!data[offset]) out.innerHTML = '<p class="status"><strong>The timetable could not be loaded.</strong>' +
-          esc(err.message) + ' Check your connection and try Refresh.</p>';
+          'Check your connection and select Refresh. If the problem persists, contact the coordinator.</p>';
       })
       .finally(() => { loading = null; updateSyncStatus(); });
     updateSyncStatus();
@@ -1335,7 +1418,7 @@
     isUncertain(c) ? 'UNCERTAIN' : 'CONFIRMED', c.code].join('|');
   const storedClass = c => ({
     day: c.day, start: c.start, end: c.end, room: c.room,
-    online: !!c.online, offsite: !!c.offsite, code: c.code,
+    online: !!c.online, offsite: !!c.offsite, code: publicLessonCode(c.code),
     status: isUncertain(c) ? 'uncertain' : 'confirmed'
   });
   function seenKey(res, me) { return 'seen:' + me + ':' + res.mondayIso; }
@@ -1499,11 +1582,33 @@
       '<ul>' + lines.join('') + '</ul><button type="button" data-action="ack">Mark changes as seen</button></section>';
   }
   out.addEventListener('click', e => {
+    const control = e.target.closest('[data-master-mode], [data-master-density]');
+    if (control) {
+      if (control.dataset.masterMode) {
+        masterModeChoice = control.dataset.masterMode;
+        store.set('masterMode', masterModeChoice);
+      } else {
+        masterDensity = control.dataset.masterDensity;
+        store.set('masterDensity',masterDensity);
+      }
+      masterRenderKey = '';
+      render();
+      const key = control.dataset.masterMode ? 'mode' : 'density';
+      const value = control.dataset.masterMode || control.dataset.masterDensity;
+      out.querySelector('[data-master-'+key+'="'+value+'"]')?.focus();
+      return;
+    }
     const jump = e.target.closest('[data-master-day]');
     if (jump) {
-      const scroller = out.querySelector('.master-scroll');
-      const heading = out.querySelector('.master-day[data-day="' + jump.dataset.masterDay + '"]');
-      if (scroller && heading) scroller.scrollLeft = heading.offsetLeft - 52;
+      masterDay = jump.dataset.masterDay;
+      if (masterMode() === 'day') {
+        masterRenderKey = '';
+        render();
+        out.querySelector('[data-master-day="'+masterDay+'"]')?.focus();
+      } else {
+        selectMasterDay(data[offset], masterDay);
+        scrollMasterDay(masterDay);
+      }
       return;
     }
     const lesson = e.target.closest('.cal-event, .master-event');
@@ -1565,7 +1670,7 @@
   function render() {
     const res = data[offset];
     if (!res) return;
-    updateSourceStatus();
+    if (typeof updateSyncStatus === 'function') updateSyncStatus(); else updateSourceStatus();
     if ($('sourceDetails')) $('sourceDetails').hidden = view !== 'checks';
     $('weeks').hidden = view === 'today';
     sel.hidden = view === 'rooms' || view === 'staff';
@@ -1587,7 +1692,7 @@
     }
 
     const me = sel.value;
-    $('title').textContent = view === 'today' ? 'Today' : 'My timetable';
+    $('title').textContent = view === 'today' ? 'Home' : 'My week';
     $('calBtn').hidden = !me || !APP_URL;
     if (!me) $('calPanel').hidden = true;
     if (!me) { $('sub').textContent = ''; out.innerHTML = '<p class="status">Choose your name to see your classes.</p>'; return; }
@@ -1620,7 +1725,7 @@
     const days = DAYS.map(([key, name]) => {
       const dayLessons = lessons.filter(c => c.day === key);
       const rooms = [...new Set([...(res.rooms?.[key] || []),
-        ...dayLessons.filter(c => !c.offsite && c.room).map(c => c.room)]
+        ...dayLessons.filter(c => !c.offsite && !c.online && c.room).map(c => c.room)]
         .filter(Boolean).map(String))].sort((a,b) => a.localeCompare(b, 'en-GB', {numeric:true}));
       const lanes = rooms.map(room => ({key:'room:' + room, label:room}));
       const declared = res.teachingColumns?.[key] || [];
@@ -1665,7 +1770,7 @@
     return arranged;
   }
 
-  function masterEvent(item, day, date, first) {
+  function masterEvent(item, day, date, first, rowHeight=32) {
     const {c, lane, count} = item;
     const {bg, fg} = masterColours(c.colour);
     const uncertain = isUncertain(c);
@@ -1679,8 +1784,8 @@
     const when = day + ' ' + date + ' · ' + c.start + '–' + c.end;
     const place = [teacher, location].filter(Boolean).join(' · ');
     const detail = [code, when, place, uncertain ? 'Cancelled / to confirm' : ''].filter(Boolean).join(' · ');
-    const top = (toMins(c.start) - first) * 32/30;
-    const height = (toMins(c.end) - toMins(c.start)) * 32/30;
+    const top = (toMins(c.start) - first) * rowHeight/30;
+    const height = (toMins(c.end) - toMins(c.start)) * rowHeight/30;
     return '<button type="button" class="master-event' + (uncertain ? ' uncertain' : '') +
       '" style="--block-bg:' + bg + ';--block-fg:' + fg + ';top:' + top + 'px;height:' + height +
       'px;left:' + lane/count*100 + '%;width:' + 100/count + '%" aria-label="' + esc(detail) +
@@ -1691,46 +1796,104 @@
       (uncertain ? '<small>To confirm</small>' : '') + '</button>';
   }
 
+  function masterMode() {
+    if (masterModeChoice !== 'auto') return masterModeChoice;
+    if (store.get('layoutMode') === 'desktop') return 'week';
+    return store.get('layoutMode') === 'mobile' ||
+      (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 700px)').matches) ? 'day' : 'week';
+  }
+  function defaultMasterDay(res) {
+    const today = new Date();
+    const i = DAYS.findIndex((_,j)=>dayDate(res,j).toDateString()===today.toDateString());
+    return i<0?'MON':DAYS[i][0];
+  }
+  function masterAgenda(res, key) {
+    const d = DAYS.find(([day])=>day===key);
+    if (!d) return '';
+    if (isSchoolClosedDay(res,key)) return '<p>School closed — no lessons.</p>';
+    const list = byStart(masterWeekModel(res).lessons.filter(c=>c.day===key));
+    if (!list.length) return '<p>No lessons scheduled.</p>';
+    return '<div class="master-agenda-scroll" tabindex="0" role="region" aria-label="Daily lessons table"><table class="master-agenda-table"><caption>'+esc(d[1])+' · '+esc(dayDate(res,DAYS.indexOf(d)).getDate())+'</caption>'+
+      '<thead><tr><th scope="col">Time</th><th scope="col">Class</th><th scope="col">Teacher</th><th scope="col">Location</th><th scope="col">Status</th></tr></thead><tbody>'+
+      list.map(c=>{
+        const occupied=c.ignored&&!c.activity;
+        const teacher=occupied?'—':c.teacher||c.activity||(isUncertain(c)&&c.previousTeacher?c.previousTeacher+' (previous)':'Unassigned');
+        return '<tr><td>'+esc(c.start+'–'+c.end)+'</td><th scope="row">'+esc(occupied?'Occupied':c.code||'Lesson')+'</th><td>'+esc(teacher)+'</td><td>'+
+          esc(c.offsite?'Offsite':c.online?'Online':c.room?'Room '+c.room:'Other')+'</td><td>'+esc(isUncertain(c)?'To confirm':'Confirmed')+'</td></tr>';
+      }).join('')+'</tbody></table></div>';
+  }
+  function selectMasterDay(res,key) {
+    if (!DAYS.some(([d])=>d===key)) return;
+    masterDay=key;
+    out.querySelectorAll('[data-master-day]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.masterDay===key)));
+    const label=out.querySelector('#masterVisibleDay');
+    if(label) label.textContent=DAYS.find(([d])=>d===key)[1];
+    const agenda=out.querySelector('#masterAgenda');
+    if(agenda) agenda.innerHTML=masterAgenda(res,key);
+  }
+  function scrollMasterDay(key) {
+    const scroller=out.querySelector('.master-scroll');
+    const heading=out.querySelector('.master-day[data-day="'+key+'"]');
+    if(scroller&&heading) scroller.scrollLeft=Math.max(0,heading.offsetLeft-52);
+  }
   function renderStaffWeek(res) {
-    $('title').textContent = 'Master timetable';
+    $('title').textContent = 'Master';
     if (!res.found) return noTimetable(res);
-    const {first, last, days, lessons} = masterWeekModel(res);
-    $('sub').textContent = 'Week of ' + res.mondayLabel;
-    const previous = out.querySelector('.master-scroll');
-    const left = previous ? previous.scrollLeft : 0, top = previous ? previous.scrollTop : 0;
-    const height = (last-first)*32/30;
-    const columns = days.reduce((sum,d) => sum + d.lanes.length,0);
-    const jumps = days.map(d => '<button type="button" data-master-day="' + d.key + '">' +
-      d.name.slice(0,3) + '</button>').join('');
-    let grid = '<div class="master-corner" style="grid-column:1">Time</div>';
-    let col = 2;
-    days.forEach((d,i) => {
-      const date = dayDate(res,i).getDate(), closed = isSchoolClosedDay(res,d.key);
-      grid += '<div class="master-day" data-day="' + d.key + '" style="grid-row:1;grid-column:' +
-        col + ' / span ' + d.lanes.length + '">' + d.name + ' ' + date +
-        (closed ? ' · School closed' : '') + '</div>';
-      d.lanes.forEach((l,j) => {
-        const edge = j === d.lanes.length-1 ? ' master-day-end' : '';
-        grid += '<div class="master-room' + edge + '" style="grid-row:2;grid-column:' + col +
-          '" aria-label="' + esc(d.name + ' ' + (l.key.startsWith('room:') ? 'Room ' : '') + l.label) +
-          '">' + esc(l.label) + '</div>' +
-          '<div class="master-lane' + edge + (closed ? ' master-closed' : '') +
-          '" style="grid-row:3;grid-column:' + col + ';height:' + height + 'px">' +
-          (closed ? '' : masterArrange(l.lessons).map(item => masterEvent(item,d.name,date,first)).join('')) + '</div>';
+    const {first,last,days}=masterWeekModel(res);
+    const mode=masterMode();
+    const density=masterDensity==='auto'?(mode==='day'?'comfortable':'compact'):masterDensity;
+    const rowHeight=density==='compact'?32:52;
+    const laneWidth=density==='compact'?92:132;
+    const weekKey=String(res.mondayIso||res.mondayLabel);
+    if(masterWeekKey!==weekKey||!masterDay) {
+      masterWeekKey=weekKey; masterDay=defaultMasterDay(res);
+    }
+    const visible=mode==='day'?days.filter(d=>d.key===masterDay):days;
+    const key=[weekKey,mode,density,mode==='day'?masterDay:''].join('|');
+    const previous=out.querySelector('.master-scroll');
+    const same=previous&&masterRenderKey===key;
+    const left=same?previous.scrollLeft:0,top=same?previous.scrollTop:0;
+    const agendaOpen=out.querySelector('.master-agenda')?.open===true;
+    const height=(last-first)*rowHeight/30;
+    $('sub').textContent='Week of '+res.mondayLabel;
+    const cols=visible.reduce((sum,d)=>sum+d.lanes.length,0);
+    const buttons=(values,attr,active)=>values.map(([value,name])=>'<button type="button" data-master-'+attr+'="'+value+'" aria-pressed="'+(value===active)+'">'+name+'</button>').join('');
+    const dayButtons=days.map(d=>[d.key,d.name.slice(0,3)+' '+dayDate(res,days.indexOf(d)).getDate()]);
+    let grid='<div class="master-corner" style="grid-column:1">Time</div>';
+    let col=2;
+    visible.forEach(d=>{
+      const date=dayDate(res,days.indexOf(d)).getDate(),closed=isSchoolClosedDay(res,d.key);
+      grid+='<div class="master-day" data-day="'+d.key+'" style="grid-row:1;grid-column:'+col+' / span '+d.lanes.length+'">'+d.name+' '+date+(closed?' · School closed':'')+'</div>';
+      d.lanes.forEach((l,j)=>{
+        const edge=j===d.lanes.length-1?' master-day-end':'';
+        grid+='<div class="master-room'+edge+'" style="grid-row:2;grid-column:'+col+'" aria-label="'+esc(d.name+' '+(l.key.startsWith('room:')?'Room ':'')+l.label)+'">'+esc(l.label)+'</div>'+
+          '<div class="master-lane'+edge+(closed?' master-closed':'')+'" style="grid-row:3;grid-column:'+col+';height:'+height+'px">'+
+          (closed?'':masterArrange(l.lessons).map(item=>masterEvent(item,d.name,date,first,rowHeight)).join(''))+'</div>';
         col++;
       });
     });
-    let ticks = '';
-    for (let t = first; t < last; t += 30)
-      ticks += '<span class="master-tick" style="top:' + (t-first)*32/30 + 'px">' + esc(fmtTime(t)) + '</span>';
-    grid += '<div class="master-hours" style="grid-row:3;grid-column:1;height:' + height + 'px">' + ticks + '</div>';
-    out.innerHTML = '<div class="master-jump" role="group" aria-label="Jump to day">' + jumps + '</div>' +
-      '<div class="master-scroll" tabindex="0" role="region" aria-label="Master timetable by day, room and time">' +
-      '<div class="master-grid" style="grid-template-columns:52px repeat(' + columns +
-      ', minmax(78px, 1fr))">' + grid + '</div></div>' +
-      '<p class="calendar-intro">Scroll across rooms and days. Tap a block for details. Dashed green blocks are cancelled or to confirm.</p>';
-    const current = out.querySelector('.master-scroll');
-    if (current) { current.scrollLeft = left; current.scrollTop = top; }
+    let ticks='';
+    for(let t=first;t<last;t+=30)ticks+='<span class="master-tick" style="top:'+(t-first)*rowHeight/30+'px">'+esc(fmtTime(t))+'</span>';
+    grid+='<div class="master-hours" style="grid-row:3;grid-column:1;height:'+height+'px">'+ticks+'</div>';
+    out.innerHTML='<div class="master-toolbar"><div class="master-options"><div class="master-choice" role="group" aria-label="Master view">'+buttons([['day','Single day'],['week','Full week']],'mode',mode)+'</div>'+
+      '<div class="master-choice" role="group" aria-label="Grid density">'+buttons([['compact','Compact'],['comfortable','Comfortable']],'density',density)+'</div></div>'+
+      '<div class="master-jump" role="group" aria-label="Choose weekday">'+buttons(dayButtons,'day',masterDay)+'</div><p class="master-context">Viewing <strong id="masterVisibleDay">'+esc(DAYS.find(([d])=>d===masterDay)[1])+'</strong> · Dashed blocks need confirmation.</p></div>'+
+      '<details class="master-agenda"'+(agendaOpen?' open':'')+'><summary>Lesson list</summary><div id="masterAgenda">'+masterAgenda(res,masterDay)+'</div></details>'+
+      '<div class="master-scroll '+density+'" tabindex="0" role="region" aria-label="Master timetable by day, room and time">'+
+      '<div class="master-grid" style="--row-height:'+rowHeight+'px;grid-template-columns:52px repeat('+cols+', minmax('+laneWidth+'px, 1fr))">'+grid+'</div></div>'+
+      '<p class="calendar-intro">Scroll across rooms. Select a lesson for its full details.</p>';
+    masterRenderKey=key;
+    const current=out.querySelector('.master-scroll');
+    if(current) {
+      current.scrollLeft=left; current.scrollTop=top;
+      if(mode==='week'&&!same)scrollMasterDay(masterDay);
+      if(mode==='week'&&typeof current.addEventListener==='function')current.addEventListener('scroll',()=>{
+        const headings=Array.from(current.querySelectorAll('.master-day'));
+        const pos=current.scrollLeft+52;
+        const heading=headings.filter(el=>el.offsetLeft<=pos+4).pop()||headings[0];
+        if(heading&&heading.dataset.day!==masterDay)selectMasterDay(res,heading.dataset.day);
+      },{passive:true});
+    }
   }
 
   function renderWeek(res, mine) {
@@ -2017,11 +2180,11 @@
   }
 
   function renderChecks(res) {
-    $('title').textContent = 'Timetable checks';
+    $('title').textContent = 'Checks';
     $('sub').textContent = 'Week of ' + res.mondayLabel;
     if (!res.validation) {
       out.innerHTML = '<section class="check-summary"><h2>Checks not yet available</h2>' +
-        '<p>Deploy the latest Code.gs in Google Apps Script to enable timetable validation.</p>' +
+        '<p>Checks are not available for this timetable yet. Refresh or contact the coordinator.</p>' +
         '</section>';
       return;
     }
@@ -2103,7 +2266,7 @@
 
   function resetRoomPickers(preserve) {
     const res = data[offset];
-    if (!res || !res.found) return;
+    if (!res || !res.found || !Array.isArray(res.slots) || !res.slots.length) return;
     const priorDay = preserve ? $('rDay').value : null;
     const priorTime = preserve ? $('rTime').value : null;
     const now = new Date(), idx = now.getDay() - 1;
@@ -2137,7 +2300,7 @@
     const duration = Number($('rDuration').value) || 30;
     const end = t + duration;
     const close = toMins(res.slots[res.slots.length - 1]) + 30;
-    const rooms = [...new Set(res.rooms[day] || [])];
+    const rooms = [...new Set(res.rooms?.[day] || [])];
     // Keep uncertain blocks unavailable: a pending class may still need the room.
     const used = res.classes.filter(c => c.day === day && !c.offsite && !c.online);
     const free = rooms.map(r => {
@@ -2151,7 +2314,7 @@
     $('sub').textContent = free.length + ' of ' + rooms.length + ' rooms free for ' + duration + ' minutes';
     const intro = '<p class="room-help">Available from ' + esc($('rTime').value) + ' to ' +
       esc(fmtTime(end)) + ' · ' + esc($('rDay').selectedOptions[0]?.textContent || day) + '</p>';
-    const uncertainRooms = used.some(c => isUncertain(c));
+    const uncertainRooms = used.some(c => isUncertain(c) && toMins(c.start) < end && toMins(c.end) > t);
     out.innerHTML = intro +
       (uncertainRooms ? '<p class="uncertain-note">Rooms with cancelled / to-confirm blocks are not listed as free until their status is resolved.</p>' : '') +
       (free.length

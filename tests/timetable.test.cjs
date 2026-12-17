@@ -49,16 +49,16 @@ block(1, 8, 9, 'IBC 45', '#22ccaa');       // Room 1 column
 block(3, 12, 13, 'ibc NNN', '#aa22ff');   // Room 3 column, lower-case code
 block(11, 11, 12, 'IBCR 2', '#cc2299');   // Not IBC: still Room 11
 // Artefact lilac applies only in rooms 1 and 3; grey applies only offsite.
-block(1, 5, 6, 'A1 LILAC ARTIFACT', '#e5d8f6');
-block(3, 10, 11, 'B2 LILAC ARTIFACT', '#d9d2e9');
-block(7, 5, 6, 'C1 GREY CLASS', '#b7b7b7');
+block(1, 5, 6, 'A1 99', '#e5d8f6');
+block(3, 10, 11, 'B2 98', '#d9d2e9');
+block(7, 5, 6, 'C1 73', '#b7b7b7');
 block(27, 10, 11, 'GREY OFFSITE ARTIFACT', '#b7b7b7');
 block(42, 10, 11, 'GREY OFFSITE WED', '#b7b7b7');
 // Real classes in other rooms must still work with these two lilac colours.
 block(2, 5, 6, 'A2 REAL', '#e5d8f6');
 block(9, 5, 6, 'C2 REAL', '#d9d2e9');
 // Pale green means cancelled OR awaiting confirmation, never confirmed teaching.
-block(10, 5, 7, 'C1 STATUS UNKNOWN', '#d9ead3');
+block(10, 5, 7, 'C1 81', '#d9ead3');
 block(19, 10, 11, 'Pre-test', '#c9daf8');
 const missingFill = text.map(row => row.map(() => false));
 const sheet = {text, bg, missingFill};
@@ -85,16 +85,16 @@ for (const [code, start, end] of [
   assert.equal(c.end, end);
 }
 assert.equal(week.classes.filter(c => c.room === '3').length, 2);
-for (const label of ['A1 LILAC ARTIFACT', 'B2 LILAC ARTIFACT',
+for (const label of ['A1 99', 'B2 98',
   'GREY OFFSITE ARTIFACT', 'GREY OFFSITE WED']) {
   assert.equal(match('MON', label), undefined, label + ' must be ignored');
 }
 assert.equal(match('MON', 'A2 REAL').room, '2');
 assert.equal(match('MON', 'C2 REAL').room, '9');
-assert.equal(match('MON', 'C1 GREY CLASS').room, '7');
+assert.equal(match('MON', 'C1 73').room, '7');
 // IGNORE in the Colours sheet must not globally hide lessons outside its
 // restricted location: all three are still visible and require review.
-for (const code of ['A2 REAL', 'C2 REAL', 'C1 GREY CLASS']) {
+for (const code of ['A2 REAL', 'C2 REAL', 'C1 73']) {
   const lesson = match('MON', code);
   assert.ok(lesson);
   assert.equal(lesson.ignored, false, code + ' must not inherit global IGNORE');
@@ -127,7 +127,7 @@ const activityRow = api.activeColourRows_([
 assert.ok(activityRow);
 assert.equal(activityRow[1], 'Pre-test');
 assert.equal(activityRow[2], 'Activity');
-const uncertain = match('MON', 'C1 STATUS UNKNOWN');
+const uncertain = match('MON', 'C1 81');
 assert.ok(uncertain, 'green block should remain visible for review');
 assert.equal(uncertain.status, 'uncertain');
 assert.equal(uncertain.teacher, null);
@@ -143,6 +143,15 @@ assert.equal(api.isDecorativeCell_('12', '#B7B7B7', false), false);
 assert.equal(api.isDecorativeCell_('1', '#b7b7b7', false), false);
 assert.equal(api.isDecorativeCell_('', '#B7B7B7', true), true);
 assert.equal(api.isDecorativeCell_('', '#e5d8f6', true), false);
+const publicCode = vm.runInNewContext(code+'\npublicLessonCode_;');
+for(const [raw,expected] of [
+  ['121 ZZ (only Thursdays)','121 ZZ'],['122 PP coordinator note','122 PP'],
+  ['121 R O.L.','121 R'],['B2 + 46','B2+ 46'],['C1+ 74.2','C1+ 74.2'],
+  ['B2 TRA 53.2','B2 TRA 53.2'],['DOM. 9 MAX','DOM. 9'],['DOM 59 B1 note','DOM 59 B1'],
+  ['DOM 58 123','DOM 58 123'],['123 -15- 3º Inf','123 -15-'],
+  ['121 JJ\nprivate continuation','121 JJ'],['this is a private message','Unrecognised lesson'],
+  ['GALISTEO','GALISTEO'],['IBCR 2','IBCR 2'],['Pre-test','Pre-test']
+]) assert.equal(publicCode(raw),expected,raw);
 assert.equal(api.isClassCode_('127 TEST'), true);
 assert.equal(api.isClassCode_('C1+ 66'), true);
 assert.equal(api.isClassCode_('1234'), false);
@@ -212,13 +221,13 @@ const put=(c,r,code,hex,missing=false)=>{
   namedText[r][c]=code; namedBg[r][c]=hex; namedMissing[r][c]=missing;
 };
 put(13,5,'IBC 39','#aa22ff'); put(13,6,'FIN 17/12','#aa22ff');
-put(14,5,'121 FF','#000000'); put(14,6,'OL','#000000');
+put(14,5,'121 FF (private annotation)','#000000'); put(14,6,'OL','#000000');
 put(14,7,'','#b7b7b7');
-put(14,8,'121 MMM','#ffffff',true); put(14,9,'fin el 17/12','#ffffff',true);
+put(14,8,'121 MMM - free text','#ffffff',true); put(14,9,'fin el 17/12','#ffffff',true);
 put(14,10,'B2 MASKED','#ffffff'); // explicitly white, not a missing fill
-put(15,5,'IBC ONLINE','#22ccaa');
+put(15,5,'IBC 87','#22ccaa');
 put(17,5,'B2 UNRELATED','#aa22ff');
-put(2,5,'B2 LEGACY ONLINE','#aa22ff');put(2,6,'OL','#aa22ff');
+put(2,5,'B2 88','#aa22ff');put(2,6,'OL','#aa22ff');
 const namedApi=vm.runInNewContext(isolatedCode+'\n({parseWeek_,validateWeek_});',{
   readGrid_:()=>({text:namedText,bg:namedBg,missingFill:namedMissing}),
   readColourMap_:()=>names,logUnknownColours_:()=>{}
@@ -228,6 +237,8 @@ const nc=code=>named.classes.find(c=>c.code===code);
 assert.equal(nc('IBC 39').offsite,true);
 assert.equal(nc('IBC 39').room,'');
 assert.equal(nc('121 FF').online,true);
+assert.ok(!JSON.stringify(named).includes('private annotation'));
+assert.ok(!JSON.stringify(named).includes('free text'));
 assert.equal(nc('121 FF').offsite,false);
 assert.equal(nc('121 FF').teacher,'Tom Cocker');
 assert.equal(Object.hasOwn(nc('121 FF'),'notes'),false);
@@ -238,9 +249,9 @@ assert.ok(!JSON.stringify(named).includes('fin el 17/12'));
 assert.ok(!JSON.stringify(named).includes('FIN 17/12'));
 assert.doesNotMatch(code,/DESCRIPTION:.*c\.notes/);
 assert.equal(nc('121 MMM').end,'10:30');
-assert.equal(nc('IBC ONLINE').online,true);
-assert.equal(nc('IBC ONLINE').offsite,false);
-assert.equal(nc('B2 LEGACY ONLINE').online,true);
+assert.equal(nc('IBC 87').online,true);
+assert.equal(nc('IBC 87').offsite,false);
+assert.equal(nc('B2 88').online,true);
 assert.equal(nc('B2 MASKED'),undefined);
 assert.equal(nc('B2 UNRELATED'),undefined);
 assert.equal(named.rooms.MON.length,12);
