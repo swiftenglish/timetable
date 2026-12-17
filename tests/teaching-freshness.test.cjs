@@ -180,7 +180,7 @@ assert.equal(sourceNode.warning,false);
 assert.equal(timestampNodes.get('syncBar').warning,false);
 
 context.data[0].sourceCheckedAt=Date.parse('2026-12-09T08:00:00Z');
-api.updateSourceStatus();
+api.updateSyncStatus();
 assert.match(sourceNode.textContent,/Source sync delayed/);
 assert.equal(sourceNode.warning,true);
 assert.equal(timestampNodes.get('syncBar').warning,true);
