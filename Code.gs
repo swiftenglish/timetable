@@ -525,7 +525,7 @@ function parseWeek_(fileId) {
         if (!cur.teacher && cur.colour !== '#ffffff' && !isUncertainClass_(cur.colour) && !unknown[cur.colour]) {
           unknown[cur.colour] = cur.day + ' ' + fmtMins_(cur.start) +
             (cur.offsite ? ' offsite' : cur.online ? ' online' : ' room ' + cur.room) +
-            (cur.code ? ' "' + publicLessonCode(cur.rawLabel || cur.code) + '"' : '');
+            (cur.code ? ' "' + publicLessonCode_(cur.rawLabel || cur.code) + '"' : '');
         }
       }
       cur = null;
@@ -555,7 +555,7 @@ function parseWeek_(fileId) {
           if (looksLikeUnknownClassCode_(cell)) parserWarnings.push({
             day: col.day, time: fmtMins_(t.mins), room: cur.offsite ? 'Offsite' : cur.online ? 'Online' : cur.room,
             message: 'Possible new class code inside "' +
-              publicLessonCode(cur.rawLabel || cur.code) + '". Review the source sheet.'
+              publicLessonCode_(cur.rawLabel || cur.code) + '". Review the source sheet.'
           });
           cur.notes.push(cell);
         }
@@ -605,7 +605,7 @@ function parseWeek_(fileId) {
       return {
         day: k.day, room: k.room, offsite: !!k.offsite,
         start: fmtMins_(k.start), end: fmtMins_(k.end),
-        code: k.activity || publicLessonCode(k.rawLabel || k.code),
+        code: k.activity || publicLessonCode_(k.rawLabel || k.code),
         online: online,
         colour: k.colour, teacher: k.teacher === IGNORE ? null : k.teacher,
         ignored: k.teacher === IGNORE, activity: k.activity || null,
@@ -625,11 +625,11 @@ function parseWeek_(fileId) {
 // write endpoint. Events and confirmed ownership are shared; read state is local.
 function historyIdentity_(c) {
   return JSON.stringify([c.day,c.start,c.end,String(c.room||'').trim(),!!c.offsite,
-    !!c.online,publicLessonCode(c.code).toUpperCase()]);
+    !!c.online,publicLessonCode_(c.code).toUpperCase()]);
 }
 function historyClass_(c, teacher) {
   return {day:c.day,start:c.start,end:c.end,room:c.room||'',offsite:!!c.offsite,
-    online:!!c.online,code:publicLessonCode(c.code),
+    online:!!c.online,code:publicLessonCode_(c.code),
     status:c.status==='uncertain'?'uncertain':'confirmed',teacher:teacher};
 }
 function historySignature_(c) {
@@ -966,7 +966,7 @@ function setup_() {
 }
 
 // ---------- Helpers ----------
-function publicLessonCode(value) {
+function publicLessonCode_(value) {
   const raw = String(value || '').split(/[\r\n]/)[0].trim();
   if (!raw || raw === '(no label)') return '(no label)';
   if (/^(?:o\.?\s?l\.?|online(?: class)?)$/i.test(raw)) return 'Online class';
