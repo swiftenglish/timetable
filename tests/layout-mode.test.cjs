@@ -60,8 +60,8 @@ selector.value='desktop';
 selector.onchange();
 assert.equal(storage.get('layoutMode'),'desktop');
 assert.equal(selector.value,'desktop');
-assert.equal(viewport.attributes.at(-1)[1],'width=820, viewport-fit=cover',
-  'Desktop forces a wide responsive viewport without any navigation');
+assert.equal(viewport.attributes.at(-1)[1],'width=device-width, initial-scale=1, viewport-fit=cover',
+  'Desktop uses a wider grid without forcing page-scale zoom');
 assert.equal(root==null,false);
 assert.equal(roots.at(-1)[1],'desktop');
 assert.equal(shortcut.hidden,false,'a phone needs a quick escape from tiny desktop text');

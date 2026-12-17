@@ -76,7 +76,7 @@ const CLASS_PREFIXES = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', '121', '122', '123',
 // week's and next week's files and keeps the result ready in the cache. The page
 // arrives with that data already inside it, so opening the app doesn't wait on
 // Drive or the timetable sheets.
-const SNAPSHOT_KEY = 'snapshot_v23';
+const SNAPSHOT_KEY = 'snapshot_v24';
 const CHANGE_HISTORY_PREFIX = 'teacherChangeHistory_v1_';
 const CACHE_SECONDS = 6 * 60 * 60;   // the longest Apps Script allows
 
@@ -206,7 +206,7 @@ function buildWeek_(offset, weeks, teachers, mapKey) {
           day: '', time: '', room: '' }] }
     };
   }
-  const key = 'parse14_' + week.id + '_' + week.modified + '_' + mapKey;
+  const key = 'parse15_' + week.id + '_' + week.modified + '_' + mapKey;
   const hit = getBig_(key);
   let parsed = hit ? JSON.parse(hit) : null;
   if (!parsed) {
@@ -525,7 +525,7 @@ function parseWeek_(fileId) {
         if (!cur.teacher && cur.colour !== '#ffffff' && !isUncertainClass_(cur.colour) && !unknown[cur.colour]) {
           unknown[cur.colour] = cur.day + ' ' + fmtMins_(cur.start) +
             (cur.offsite ? ' offsite' : cur.online ? ' online' : ' room ' + cur.room) +
-            (cur.code ? ' "' + cur.code + '"' : '');
+            (cur.code ? ' "' + publicLessonCode(cur.rawLabel || cur.code) + '"' : '');
         }
       }
       cur = null;
@@ -555,7 +555,7 @@ function parseWeek_(fileId) {
           if (looksLikeUnknownClassCode_(cell)) parserWarnings.push({
             day: col.day, time: fmtMins_(t.mins), room: cur.offsite ? 'Offsite' : cur.online ? 'Online' : cur.room,
             message: 'Possible new class code inside "' +
-              (cur.code || 'unlabelled block') + '". Review the source sheet.'
+              publicLessonCode(cur.rawLabel || cur.code) + '". Review the source sheet.'
           });
           cur.notes.push(cell);
         }
@@ -573,7 +573,7 @@ function parseWeek_(fileId) {
       cur = {
         day: col.day, room: room, offsite: offsite, online: online,
         start: t.mins, end: t.mins + 30,
-        code: cell, notes: [], colour: colour, activity: activity,
+        code: cell, rawLabel: text[t.r][col.c], notes: [], colour: colour, activity: activity,
         teacher: activity ? IGNORE : assigned || null,
         status: isUncertainClass_(colour) ? 'uncertain' : 'confirmed',
       };
@@ -600,11 +600,12 @@ function parseWeek_(fileId) {
     classes: classes.map(k => {
       // "o.l." (or "OL", "online") anywhere in the block means an online class.
       const isOL = t => /^(o\.?\s?l\.?|online)$/i.test(t.trim());
-      const online = !!k.online || isOL(k.code || '') || k.notes.some(isOL);
+      const online = !!k.online || isOL(k.code || '') || k.notes.some(isOL) ||
+        /(?:^|\s)(?:o\.?\s?l\.?|online)$/i.test((k.rawLabel || k.code || '').trim());
       return {
         day: k.day, room: k.room, offsite: !!k.offsite,
         start: fmtMins_(k.start), end: fmtMins_(k.end),
-        code: isOL(k.code || '') ? 'Online class' : (k.code || '(no label)'),
+        code: k.activity || publicLessonCode(k.rawLabel || k.code),
         online: online,
         colour: k.colour, teacher: k.teacher === IGNORE ? null : k.teacher,
         ignored: k.teacher === IGNORE, activity: k.activity || null,
@@ -624,11 +625,11 @@ function parseWeek_(fileId) {
 // write endpoint. Events and confirmed ownership are shared; read state is local.
 function historyIdentity_(c) {
   return JSON.stringify([c.day,c.start,c.end,String(c.room||'').trim(),!!c.offsite,
-    !!c.online,String(c.code||'').trim().replace(/\s+/g,' ').toUpperCase()]);
+    !!c.online,publicLessonCode(c.code).toUpperCase()]);
 }
 function historyClass_(c, teacher) {
   return {day:c.day,start:c.start,end:c.end,room:c.room||'',offsite:!!c.offsite,
-    online:!!c.online,code:c.code||'',
+    online:!!c.online,code:publicLessonCode(c.code),
     status:c.status==='uncertain'?'uncertain':'confirmed',teacher:teacher};
 }
 function historySignature_(c) {
@@ -735,7 +736,7 @@ function attachSharedChanges_(weeks) {
       let prior=null;
       try { prior=readChangeHistory_(props,week.mondayIso); }
       catch (err) { console.warn('Resetting change history: '+(err.message||err)); }
-      const last=prior?prior.last.filter(p=>!closed.has(p.day)):[];
+      const last=prior?prior.last.filter(p=>!closed.has(p.day)).map(p=>historyClass_(p,p.teacher)):[];
       const current=provenTeacherLessons_(week.classes,last);
       const newEvents=prior?diffTeacherLessons_(last,current):[];
       // Strip legacy notes and suppress historical note-only change alerts.
@@ -965,6 +966,49 @@ function setup_() {
 }
 
 // ---------- Helpers ----------
+function publicLessonCode(value) {
+  const raw = String(value || '').split(/[\r\n]/)[0].trim();
+  if (!raw || raw === '(no label)') return '(no label)';
+  if (/^(?:o\.?\s?l\.?|online(?: class)?)$/i.test(raw)) return 'Online class';
+  if (/^pre[\s-]?test$/i.test(raw)) return 'Pre-test';
+  if (raw === 'Unrecognised lesson' || raw === 'Occupied') return raw;
+  // Keep the structured identifier, not the comment appended to the cell.
+  const text = raw.split(/[([{;|]/)[0].trim().replace(/\s+/g,' ');
+  const known = text.match(/^([1-9]\d{2}|[ABC][12](?:\s*\+)?|K\d{1,2}|IBC|DOM\.?|KET|PET|FCE|CAE|CPE|IELTS|TOEFL|MOVERS|STARTERS|FLYERS)(?=$|[\s.-])/i);
+  if (known) {
+    const prefix = known[1].replace(/\s+/g,'');
+    const tail = text.slice(known[0].length).trim();
+    const id = /^(-?\d{1,3}(?:\.\d{1,2})?[A-Z]?-?)(?=$|\s)/;
+    const group = /^([A-Z]{1,6})(?=$|\s)/;
+    const bits = [prefix];
+    if (/^[1-9]\d{2}$/.test(prefix)) {
+      const match = tail.match(id) || tail.match(group);
+      if (match && !/^(?:OL|ONLINE|FIN|SEM)$/i.test(match[1])) bits.push(match[1]);
+      return bits.join(' ');
+    }
+    const groupMatch = tail.match(group);
+    if (groupMatch && !/^(?:OL|ONLINE|FIN|SEM)$/i.test(groupMatch[1])) {
+      const after = tail.slice(groupMatch[0].length).trim();
+      const number = after.match(id);
+      if (number) { bits.push(groupMatch[1],number[1]); return bits.join(' '); }
+      if (!after) { bits.push(groupMatch[1]); return bits.join(' '); }
+    }
+    const number = tail.match(id);
+    if (number) {
+      bits.push(number[1]);
+      if (/^DOM\.?$/i.test(prefix)) {
+        const second = tail.slice(number[0].length).trim().match(/^([ABC][12]\+?|\d{1,3})(?=$|\s)/);
+        if (second) bits.push(second[1]);
+      }
+    }
+    return bits.join(' ');
+  }
+  // Existing named courses and unfamiliar structured codes remain available
+  // for review; do not publish arbitrary sentences as lesson identifiers.
+  return /^[A-Z][A-Z0-9+.-]{0,15}(?: \d{1,3}(?:\.\d{1,2})?[A-Z]?)?$/.test(text)
+    ? text : 'Unrecognised lesson';
+}
+
 function isIbcClassCode_(cell) {
   return /^IBC(?=$|[\s+.-])/i.test(String(cell || '').trim());
 }
@@ -1014,7 +1058,7 @@ function validateWeek_(parsed) {
     }
     if (c.code === '(no label)' || !String(c.code || '').trim()) {
       push('warning', 'missing-label', 'Occupied block has no class label (' + location(c) + ').', c);
-    } else if (looksLikeUnknownClassCode_(c.code)) {
+    } else if (c.code === 'Unrecognised lesson' || looksLikeUnknownClassCode_(c.code)) {
       push('warning', 'unrecognised-code',
         'Check unfamiliar class label "' + c.code + '" (' + location(c) + ').', c);
     }

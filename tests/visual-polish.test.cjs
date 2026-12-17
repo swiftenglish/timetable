@@ -83,7 +83,7 @@ assert.ok(homeStart>0&&homeEnd>homeStart);
 assert.doesNotMatch(html.slice(homeStart,homeEnd),/Not teaching now/,
   'Home should not show a redundant idle state; expanded day details may describe an empty classroom');
 assert.match(html,/Changes not checked — showing saved timetable\./);
-assert.match(html,/view === 'today' \? 'Today' : 'My timetable'/);
+assert.match(html,/view === 'today' \? 'Home' : 'My week'/);
 assert.equal((html.match(/No confirmed classes today/g)||[]).length,1,
   'The Home subtitle should be the single empty-state message');
 assert.match(html,/<button data-view="rooms"[^>]*>Free rooms<\/button>/);
@@ -94,7 +94,7 @@ assert.equal(manifest.background_color,'#f7f8fa');
 assert.equal(manifest.theme_color,'#f7f8fa');
 assert.match(html,/<meta name="theme-color" content="#f7f8fa">/);
 assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'),
-  /swift-timetable-shell-2026-12-no-notes/);
+  /swift-timetable-shell-2026-12-staff-workspace/);
 for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))
   new vm.Script(m[1]);
 console.log('PASS: visual design tokens, Material contrast, concise Home, accessible controls and PWA fallback.');

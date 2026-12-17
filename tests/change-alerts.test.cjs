@@ -219,7 +219,7 @@ function start({previous = [previousClass], current = [greenClass], otherPreviou
   assert.equal(unowned.helper.teacherLessons(unowned.week,'Bob').length,0);
   const privateNote='PRIVATE FREE TEXT';
   const noteOnly=start({previous:[{...previousClass,notes:'old'}],
-    current:[{...confirmedClass,notes:privateNote}]});
+    current:[{...confirmedClass,code:'B2 65 (PRIVATE FREE TEXT)',notes:privateNote}]});
   await noteOnly.settle();
   assert.doesNotMatch(noteOnly.elements.get('out').innerHTML,/PRIVATE FREE TEXT|notes updated|timetable change/);
   assert.ok(!noteOnly.storage.get('lastData').includes(privateNote));

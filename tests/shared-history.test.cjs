@@ -121,6 +121,7 @@ assert.ok(!redacted.changeEvents.some(e=>e.id==='legacy-note'));
 assert.ok(!JSON.stringify(redacted.changeEvents).includes('PRIVATE'));
 assert.ok(!JSON.stringify(api.readChangeHistory_(properties,iso)).includes('PRIVATE'));
 assert.equal(api.diffTeacherLessons_([{...alice,notes:'old'}],[{...alice,notes:'new'}]).length,0);
+assert.equal(api.diffTeacherLessons_([{...alice,code:'B2 65 (private old)'}],[{...alice,code:'B2 65'}]).length,0);
 // Large records must use multiple script-property chunks.
 const largeState={last:Array.from({length:250},(_,i)=>({
   ...alice,code:'B2 '+i,teacher:'Alice',notes:'memo'+i
