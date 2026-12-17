@@ -60,7 +60,8 @@ block(9, 5, 6, 'C2 REAL', '#d9d2e9');
 // Pale green means cancelled OR awaiting confirmation, never confirmed teaching.
 block(10, 5, 7, 'C1 STATUS UNKNOWN', '#d9ead3');
 block(19, 10, 11, 'Pre-test', '#c9daf8');
-const sheet = {text, bg};
+const missingFill = text.map(row => row.map(() => false));
+const sheet = {text, bg, missingFill};
 const names = {'#aa22ff': 'Teacher A', '#cc2299': 'Teacher B',
   '#22ccaa': 'Teacher C', '#e5d8f6': 'IGNORE', '#d9d2e9': 'IGNORE',
   '#b7b7b7': 'IGNORE', '#000000': 'Tom Cocker',
@@ -184,6 +185,66 @@ assert.equal(checks.stats.uncertain, 1);
 assert.equal(checks.total, checks.errors + checks.warnings,
   'warning totals must exclude tracked green statuses');
 assert.equal(checks.stats.offsite, 5);
+
+// Current sheet: explicit adjacent OFFSITE / ONLINE columns without day/date
+// labels. Use an isolated copy so older parsing expectations stay unchanged.
+const namedText = Array.from({length: 16}, () => Array(35).fill(''));
+const namedBg = namedText.map(row => row.map(() => '#ffffff'));
+const namedMissing = namedText.map(row => row.map(() => false));
+for (const [day,date,start] of [['THU','17',1],['FRI','18',20]]) {
+  for (let n=1;n<=12;n++) {
+    namedText[1][start+n-1]=date;
+    namedText[2][start+n-1]=day;
+    namedText[3][start+n-1]=String(n);
+  }
+}
+// MON header is required by the source parser; use MON as the leading group.
+for(let c=1;c<=12;c++) namedText[2][c]='MON';
+namedText[1].fill('14',1,13);
+namedText[3][13]='Off-site';
+namedText[3][14]='ONLINE';
+namedText[3][15]='On line';
+namedText[3][17]='ONLINE'; // beyond a spacer: must not be attributed
+namedText[3][32]='ONLINE'; // explicit but empty lane
+namedText[4][0]='8';
+namedText[13][0]='MON';
+const put=(c,r,code,hex,missing=false)=>{
+  namedText[r][c]=code; namedBg[r][c]=hex; namedMissing[r][c]=missing;
+};
+put(13,5,'IBC 39','#aa22ff'); put(13,6,'FIN 17/12','#aa22ff');
+put(14,5,'121 FF','#000000'); put(14,6,'OL','#000000');
+put(14,7,'','#b7b7b7');
+put(14,8,'121 MMM','#ffffff',true); put(14,9,'fin el 17/12','#ffffff',true);
+put(14,10,'B2 MASKED','#ffffff'); // explicitly white, not a missing fill
+put(15,5,'IBC ONLINE','#22ccaa');
+put(17,5,'B2 UNRELATED','#aa22ff');
+put(2,5,'B2 LEGACY ONLINE','#aa22ff');put(2,6,'OL','#aa22ff');
+const namedApi=vm.runInNewContext(isolatedCode+'\n({parseWeek_,validateWeek_});',{
+  readGrid_:()=>({text:namedText,bg:namedBg,missingFill:namedMissing}),
+  readColourMap_:()=>names,logUnknownColours_:()=>{}
+});
+const named=namedApi.parseWeek_('named-fixture');
+const nc=code=>named.classes.find(c=>c.code===code);
+assert.equal(nc('IBC 39').offsite,true);
+assert.equal(nc('IBC 39').room,'');
+assert.equal(nc('121 FF').online,true);
+assert.equal(nc('121 FF').offsite,false);
+assert.equal(nc('121 FF').teacher,'Tom Cocker');
+assert.equal(nc('121 FF').notes,'');
+assert.equal(nc('121 MMM').online,true);
+assert.equal(nc('121 MMM').teacher,null,'do not infer teacher for missing fill');
+assert.equal(nc('121 MMM').notes,'fin el 17/12');
+assert.equal(nc('121 MMM').end,'10:30');
+assert.equal(nc('IBC ONLINE').online,true);
+assert.equal(nc('IBC ONLINE').offsite,false);
+assert.equal(nc('B2 LEGACY ONLINE').online,true);
+assert.equal(nc('B2 MASKED'),undefined);
+assert.equal(nc('B2 UNRELATED'),undefined);
+assert.equal(named.rooms.MON.length,12);
+assert.equal(named.rooms.FRI.length,12);
+assert.deepEqual(Array.from(named.teachingColumns.MON),['offsite','online']);
+assert.deepEqual(Array.from(named.teachingColumns.FRI),['online']);
+assert.equal(namedApi.validateWeek_(named).issues.some(i=>i.kind==='unassigned-colour'&&i.room==='Online'),true);
 assert.ok(!checks.issues.some(x => x.kind === 'missing-room' && x.message.includes('IBC')),
   'IBC lessons must not be diagnosed as missing a room');
 
@@ -240,7 +301,7 @@ assert.match(html, /data-view="checks"/);
 assert.match(html, /function renderDayOverview/);
 assert.match(html, /function renderChecks/);
 assert.match(html, /function classPlace\(c\) \{ return c\.offsite \? 'Offsite'/);
-assert.match(html, /c\.day === day && !c\.offsite/);
+assert.match(html, /c\.day === day && !c\.offsite && !c\.online/);
 assert.match(html, /Cancelled \/ to confirm/);
 assert.match(html, /confirmed = list\.filter\(c => !isUncertain\(c\)\)/);
 console.log('PASS: Pre-test activity, black offsite, scoped IGNORE, class parsing, warnings, and frontend syntax.');
