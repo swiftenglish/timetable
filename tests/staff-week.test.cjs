@@ -10,6 +10,8 @@ new vm.Script(script);
 assert.match(html, /<button data-view="staff" aria-pressed="false">Master<\/button>/);
 assert.match(html, /\.master-corner\s*\{[^}]*left: 0/);
 assert.match(html, /\.master-room\s*\{[^}]*top: 30px/);
+assert.match(html, /\.master-day\s*\{[^}]*overflow: visible/);
+assert.match(html, /\.master-day-label\s*\{[^}]*position: sticky; left: 58px/);
 assert.match(html, /closest\('\.cal-event, \.master-event'\)/);
 const section = (start, end) => {
   const a = script.indexOf(start), b = script.indexOf(end, a + start.length);
@@ -75,7 +77,7 @@ assert.equal(nodes.calBtn.hidden,true); assert.equal(nodes.calPanel.hidden,true)
 assert.equal(classes.wide,true); assert.equal(classes['master-wrap'],true);
 assert.equal(scroller.scrollLeft,123); assert.equal(scroller.scrollTop,45);
 assert.match(out.innerHTML,/grid-template-columns:52px repeat\(11, minmax\(92px, 1fr\)\)/);
-assert.match(out.innerHTML,/Monday 14/);
+assert.match(out.innerHTML,/<span class="master-day-label">Monday 14<\/span>/);
 assert.match(out.innerHTML,/School closed/);
 assert.match(out.innerHTML,/--block-bg:#123456;--block-fg:#ffffff;top:64px;height:64px/);
 assert.match(out.innerHTML,/&lt;script&gt; &amp; &quot;/);

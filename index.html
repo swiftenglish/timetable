@@ -857,7 +857,10 @@
     display: flex; align-items: center; padding: 3px 6px; background: var(--paper);
     border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
     white-space: nowrap; overflow: hidden; }
-  .master-day { top: 0; font-weight: 700; border-right: 2px solid var(--control-line); }
+  .master-day { top: 0; font-weight: 700; border-right: 2px solid var(--control-line); overflow: visible; }
+  /* Keep the day label beside the frozen 52px time column while rooms scroll. */
+  .master-day-label { position: sticky; left: 58px; min-width: 0; max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .master-room { top: 30px; justify-content: center; }
   .master-corner { top: 0; left: 0; grid-row: 1 / span 2; z-index: 6; font-weight: 700; }
   .master-hours { position: sticky; left: 0; z-index: 3; background: var(--paper);
@@ -1862,7 +1865,7 @@
     let col=2;
     visible.forEach(d=>{
       const date=dayDate(res,days.indexOf(d)).getDate(),closed=isSchoolClosedDay(res,d.key);
-      grid+='<div class="master-day" data-day="'+d.key+'" style="grid-row:1;grid-column:'+col+' / span '+d.lanes.length+'">'+d.name+' '+date+(closed?' · School closed':'')+'</div>';
+      grid+='<div class="master-day" data-day="'+d.key+'" style="grid-row:1;grid-column:'+col+' / span '+d.lanes.length+'"><span class="master-day-label">'+d.name+' '+date+(closed?' · School closed':'')+'</span></div>';
       d.lanes.forEach((l,j)=>{
         const edge=j===d.lanes.length-1?' master-day-end':'';
         grid+='<div class="master-room'+edge+'" style="grid-row:2;grid-column:'+col+'" aria-label="'+esc(d.name+' '+(l.key.startsWith('room:')?'Room ':'')+l.label)+'">'+esc(l.label)+'</div>'+
