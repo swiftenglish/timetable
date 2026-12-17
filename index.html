@@ -1022,7 +1022,6 @@
     <p id="lessonWhen"></p>
     <p id="lessonPlace"></p>
     <p id="lessonStatus" hidden></p>
-    <p id="lessonNotes"></p>
   </dialog>
 </div>
 
@@ -1247,6 +1246,21 @@
     fetchAll();
   }
 
+  function withoutFreeText(week) {
+    const clean = c => {
+      if (!c) return c;
+      const {notes, ...rest} = c;
+      return rest;
+    };
+    const result = {...week};
+    if (Array.isArray(week.classes)) result.classes = week.classes.map(clean);
+    if (Array.isArray(week.changeEvents)) result.changeEvents = week.changeEvents
+      .filter(e => !(e.kind === 'Changed' && e.current && e.previous &&
+        sig(e.current) === sig(e.previous) && e.current.teacher === e.previous.teacher))
+      .map(e => ({...e, current:clean(e.current), previous:clean(e.previous)}));
+    return result;
+  }
+
   function fetchAll() {
     if (loading) return loading;
     requestError = false;
@@ -1258,8 +1272,9 @@
         isFresh = true;
         lastCheckedAt = Date.now();
         store.set('lastCheckedAt', String(lastCheckedAt));
-        accept(0, res.weeks[0]); accept(1, res.weeks[1]);
-        store.set('lastData', JSON.stringify(res.weeks));
+        const weeks = res.weeks.map(withoutFreeText);
+        accept(0, weeks[0]); accept(1, weeks[1]);
+        store.set('lastData', JSON.stringify(weeks));
         render();
       })
       .catch(err => {
@@ -1284,8 +1299,10 @@
 
   function cachedWeeks() {
     try {
-      const weeks = JSON.parse(store.get('lastData') || 'null');
-      if (!weeks) return null;
+      const cached = JSON.parse(store.get('lastData') || 'null');
+      if (!cached) return null;
+      const weeks = cached.map(withoutFreeText);
+      store.set('lastData', JSON.stringify(weeks));
       const now = new Date(), d = new Date(now.getFullYear(), now.getMonth(), now.getDate()), dow = d.getDay();
       d.setDate(d.getDate() + (dow === 6 ? 2 : dow === 0 ? 1 : 1 - dow));
       return new Date(weeks[0].mondayIso).toDateString() === d.toDateString() ? weeks : null;
@@ -1315,17 +1332,20 @@
   const isUncertain = c => c && (c.status === 'uncertain' || String(c.colour || '').toLowerCase() === '#d9ead3');
   const statusText = c => isUncertain(c) ? 'Cancelled / to confirm' : 'Confirmed';
   const sig = c => [c.day, c.start, c.end, c.room, c.online ? 'OL' : '', c.offsite ? 'OFFSITE' : '',
-    isUncertain(c) ? 'UNCERTAIN' : 'CONFIRMED', c.code, c.notes || ''].join('|');
+    isUncertain(c) ? 'UNCERTAIN' : 'CONFIRMED', c.code].join('|');
   const storedClass = c => ({
     day: c.day, start: c.start, end: c.end, room: c.room,
-    online: !!c.online, offsite: !!c.offsite, code: c.code, notes: c.notes || '',
+    online: !!c.online, offsite: !!c.offsite, code: c.code,
     status: isUncertain(c) ? 'uncertain' : 'confirmed'
   });
   function seenKey(res, me) { return 'seen:' + me + ':' + res.mondayIso; }
   function previousLessons(res, me) {
     try {
       const parsed = JSON.parse(store.get(seenKey(res, me)) || 'null');
-      return Array.isArray(parsed) ? parsed : null;
+      if (!Array.isArray(parsed)) return null;
+      const cleaned = parsed.map(storedClass);
+      store.set(seenKey(res, me), JSON.stringify(cleaned));
+      return cleaned;
     } catch (e) { return null; }
   }
   // Only assign a green lesson to a teacher when its original details match
@@ -1419,7 +1439,6 @@
       if (p.room !== c.room || !!p.online !== !!c.online || !!p.offsite !== !!c.offsite)
         was.push(classPlace(p));
       const statusChanged = isUncertain(p) !== isUncertain(c);
-      if ((p.notes || '') !== (c.notes || '')) was.push('notes updated');
       d.marks.set(c, {
         kind: statusChanged ? (isUncertain(c) ? 'Cancelled / to confirm' : 'Confirmed again') : 'Changed',
         was: was.join(' · '),
@@ -1495,8 +1514,6 @@
       $('lessonStatus').textContent = lesson.dataset.status === 'uncertain'
         ? 'Cancelled or awaiting confirmation — check with the coordinator.' : '';
       $('lessonStatus').hidden = lesson.dataset.status !== 'uncertain';
-      $('lessonNotes').textContent = lesson.dataset.notes || '';
-      $('lessonNotes').hidden = !lesson.dataset.notes;
       $('lessonDialog').showModal();
       return;
     }
@@ -1661,8 +1678,7 @@
       .filter(Boolean).join(' · ');
     const when = day + ' ' + date + ' · ' + c.start + '–' + c.end;
     const place = [teacher, location].filter(Boolean).join(' · ');
-    const notes = occupied ? '' : c.notes || '';
-    const detail = [code, when, place, notes, uncertain ? 'Cancelled / to confirm' : ''].filter(Boolean).join(' · ');
+    const detail = [code, when, place, uncertain ? 'Cancelled / to confirm' : ''].filter(Boolean).join(' · ');
     const top = (toMins(c.start) - first) * 32/30;
     const height = (toMins(c.end) - toMins(c.start)) * 32/30;
     return '<button type="button" class="master-event' + (uncertain ? ' uncertain' : '') +
@@ -1670,7 +1686,7 @@
       'px;left:' + lane/count*100 + '%;width:' + 100/count + '%" aria-label="' + esc(detail) +
       '" title="' + esc(detail) + '" data-code="' + esc(code) + '" data-when="' + esc(when) +
       '" data-place="' + esc(place) + '" data-status="' + (uncertain ? 'uncertain' : 'confirmed') +
-      '" data-notes="' + esc(notes) + '"><strong>' + esc(code) + '</strong>' +
+      '"><strong>' + esc(code) + '</strong>' +
       (teacher ? '<small>' + esc(teacher) + '</small>' : '') +
       (uncertain ? '<small>To confirm</small>' : '') + '</button>';
   }
@@ -1820,14 +1836,14 @@
           (dayDate(res, i).toDateString() === today &&
             end <= new Date().getHours() * 60 + new Date().getMinutes());
         const detail = [c.code, c.start + '–' + c.end, place,
-          uncertain ? 'Cancelled / to confirm' : '', c.notes, mark?.kind].filter(Boolean).join(' · ');
+          uncertain ? 'Cancelled / to confirm' : '', mark?.kind].filter(Boolean).join(' · ');
         return '<button type="button" class="cal-event' + (past ? ' past' : '') +
           (uncertain ? ' uncertain' : '') + altered +
           '" aria-label="' + esc(detail) + '" title="' + esc(detail) +
           '" data-code="' + esc(c.code) + '" data-when="' +
           esc(DAYS[i][1] + ' ' + dayDate(res, i).getDate() + ' · ' + c.start + '–' + c.end) +
           '" data-place="' + esc(place) + '" data-status="' +
-          (uncertain ? 'uncertain' : 'confirmed') + '" data-notes="' + esc(c.notes || '') +
+          (uncertain ? 'uncertain' : 'confirmed') +
           '" style="--c:' + (c.colour || 'var(--mine)') + ';top:' + top + 'px;height:' + height +
           'px;left:calc(' + left + '% + 4px);width:calc(' + width + '% - 8px)">' +
           '<strong>' + esc(c.code) + '</strong><span class="cal-when">' +
@@ -2154,7 +2170,7 @@
       tag += '<span class="tag chg">' + esc(mark.kind) + '</span>';
     if (!c.removed && isUncertain(c)) tag += '<span class="tag uncertain">Cancelled / to confirm</span>';
     const place = esc(classPlace(c));
-    const meta = [place, mark && mark.was ? esc(mark.was) : '', c.removed ? '' : esc(c.notes || '')].filter(Boolean).join(' · ');
+    const meta = [place, mark && mark.was ? esc(mark.was) : ''].filter(Boolean).join(' · ');
     const cls = 'cls' + (state === 'past' ? ' past' : state === 'now' ? ' now' : state === 'next' ? ' next' : '') +
       (c.removed ? ' removed' : '') + (isUncertain(c) ? ' uncertain' : '');
     return '<div class="' + cls + '"><div class="time">' + c.start + '<span>' + c.end + '</span></div>' +

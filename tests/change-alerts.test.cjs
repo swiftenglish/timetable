@@ -217,5 +217,17 @@ function start({previous = [previousClass], current = [greenClass], otherPreviou
   await unowned.settle();
   assert.equal(unowned.helper.teacherLessons(unowned.week,'Alice').length,0);
   assert.equal(unowned.helper.teacherLessons(unowned.week,'Bob').length,0);
-  console.log('PASS: green status matching, shared new-device alerts, local acknowledgment, and ambiguity safeguards.');
+  const privateNote='PRIVATE FREE TEXT';
+  const noteOnly=start({previous:[{...previousClass,notes:'old'}],
+    current:[{...confirmedClass,notes:privateNote}]});
+  await noteOnly.settle();
+  assert.doesNotMatch(noteOnly.elements.get('out').innerHTML,/PRIVATE FREE TEXT|notes updated|timetable change/);
+  assert.ok(!noteOnly.storage.get('lastData').includes(privateNote));
+  const legacyAlert=start({previous:null,current:[{...confirmedClass,notes:privateNote}],
+    sharedEvents:[{id:'note-only',teacher:'Alice',kind:'Changed',
+      previous:{...confirmedClass,notes:'old'},current:{...confirmedClass,notes:privateNote}}]});
+  await legacyAlert.settle();
+  assert.doesNotMatch(legacyAlert.elements.get('out').innerHTML,/PRIVATE FREE TEXT|timetable change/);
+  assert.doesNotMatch(html,/data-notes=|id="lessonNotes"/);
+  console.log('PASS: green status matching, shared new-device alerts, local acknowledgment, ambiguity safeguards and private-note redaction.');
 })().catch(err => { console.error(err); process.exitCode = 1; });

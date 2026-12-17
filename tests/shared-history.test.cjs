@@ -109,6 +109,18 @@ api.attachSharedChanges_([{found:false,mondayIso:iso},next]);
 assert.equal(properties.getKeys().filter(k=>k.startsWith('teacherChangeHistory_v1_')).length,stateBefore);
 assert.ok(api.readChangeHistory_(properties,iso));
 
+// Legacy note-only events are removed, while genuine changes retain IDs.
+const oldHistory=api.readChangeHistory_(properties,iso);
+oldHistory.events.push({id:'legacy-note',teacher:'Alice',kind:'Changed',
+  current:{...alice,notes:'PRIVATE NEW'},previous:{...alice,notes:'PRIVATE OLD'}});
+oldHistory.last=oldHistory.last.map(c=>({...c,notes:'PRIVATE BASELINE'}));
+api.writeChangeHistory_(properties,iso,oldHistory);
+const redacted=week([{...alice,notes:'PRIVATE LIVE'},bob]);
+api.attachSharedChanges_([redacted,next]);
+assert.ok(!redacted.changeEvents.some(e=>e.id==='legacy-note'));
+assert.ok(!JSON.stringify(redacted.changeEvents).includes('PRIVATE'));
+assert.ok(!JSON.stringify(api.readChangeHistory_(properties,iso)).includes('PRIVATE'));
+assert.equal(api.diffTeacherLessons_([{...alice,notes:'old'}],[{...alice,notes:'new'}]).length,0);
 // Large records must use multiple script-property chunks.
 const largeState={last:Array.from({length:250},(_,i)=>({
   ...alice,code:'B2 '+i,teacher:'Alice',notes:'memo'+i
