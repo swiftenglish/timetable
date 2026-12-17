@@ -65,6 +65,7 @@ assert.match(selector('  .appearance-menu > summary'),/min-height:\s*44px/);
 assert.match(css,/\.linkbtn#calBtn\s*\{[^}]*min-height: 44px/s);
 assert.match(css,/\.display-buttons button\s*\{[^}]*min-height:\s*44px/s);
 assert.match(css,/\.views button\s*\{[^}]*min-height:\s*48px/s);
+assert.doesNotMatch(css, /\.views button\[data-view="staff"\]\s*\{[^}]*border-inline-start\s*:/, "Master navigation must not have a stray divider");
 assert.match(css,/\.body\s*\{[^}]*border-left:\s*6px solid var\(--c\)/s,
   'Teacher lesson colours must remain visible');
 
@@ -94,7 +95,7 @@ assert.equal(manifest.background_color,'#f7f8fa');
 assert.equal(manifest.theme_color,'#f7f8fa');
 assert.match(html,/<meta name="theme-color" content="#f7f8fa">/);
 assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'),
-  /swift-timetable-shell-2026-12-staff-workspace/);
+  /swift-timetable-shell-2026-12-nav-clean/);
 for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))
   new vm.Script(m[1]);
 console.log('PASS: visual design tokens, Material contrast, concise Home, accessible controls and PWA fallback.');
