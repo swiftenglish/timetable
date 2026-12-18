@@ -26,6 +26,11 @@ const SOURCE_TIMETABLE_FILES = [
   '1TommWcwZDf9lSmsrWlhprQhiPXicl8UVpjpLklRLMWU', // 7–11 Dec 2026
   '1H6WN5lexnTAcCXxe0oHXQ4g89TZlEG7VVCXb_BMaEbo', // 21–23 Dec 2026 (approved shared short week)
 ];
+// Coordinator-confirmed closures for dated weeks with no closure banner.
+// Never infer that a school is closed just because day columns are absent.
+const CONFIRMED_CLOSURES = {
+  '2026-12-21': ['THU', 'FRI'], // 24–25 December 2026
+};
 const GRID_TAB = 'TT';                             // tab name in each weekly file
 // Extra people to receive warnings (you always get them), e.g. the head of studies.
 const ALERT_ALSO = [];
@@ -77,7 +82,7 @@ const CLASS_PREFIXES = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', '121', '122', '123',
 // week's and next week's files and keeps the result ready in the cache. The page
 // arrives with that data already inside it, so opening the app doesn't wait on
 // Drive or the timetable sheets.
-const SNAPSHOT_KEY = 'snapshot_v24';
+const SNAPSHOT_KEY = 'snapshot_v25';
 const CHANGE_HISTORY_PREFIX = 'teacherChangeHistory_v1_';
 const CACHE_SECONDS = 6 * 60 * 60;   // the longest Apps Script allows
 
@@ -207,7 +212,7 @@ function buildWeek_(offset, weeks, teachers, mapKey) {
           day: '', time: '', room: '' }] }
     };
   }
-  const key = 'parse15_' + week.id + '_' + week.modified + '_' + mapKey;
+  const key = 'parse16_' + week.id + '_' + week.modified + '_' + mapKey;
   const hit = getBig_(key);
   let parsed = hit ? JSON.parse(hit) : null;
   if (!parsed) {
@@ -507,7 +512,17 @@ function parseWeek_(fileId) {
       break;
     }
   });
-  const holidayDays = holidayDaysFromGrid_(text, cols, times);
+  const monCol = text[dayRow].indexOf('MON');
+  const heading = text.slice(0, dayRow).flat()
+    .map(v => String(v || '').trim()).filter(Boolean).join(' ');
+  const datedWeek = mondayFromHeading_(text[dateRow][monCol], heading);
+  const closureKey = datedWeek
+    ? [datedWeek.getFullYear(), String(datedWeek.getMonth()+1).padStart(2,'0'),
+        String(datedWeek.getDate()).padStart(2,'0')].join('-')
+    : '';
+  const markedDays = holidayDaysFromGrid_(text, cols, times);
+  const confirmedDays = CONFIRMED_CLOSURES[closureKey] || [];
+  const holidayDays = DAYS.filter(day => markedDays.includes(day) || confirmedDays.includes(day));
 
   const colourMap = readColourMap_();
   const unknown = {};

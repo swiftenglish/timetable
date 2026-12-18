@@ -61,6 +61,23 @@ parsed=api.parseWeek_('normal-week');
 assert.equal(parsed.holidayDays.length,0);
 assert.equal(api.weekTeachingHealth_(parsed).days,5);
 
+// The approved 21–23 December timetable omits Thursday and Friday columns.
+// Its dated heading, not the missing columns, activates confirmed closures.
+const short = fixture();
+short.text[0][4] = '21 A 23 de diciembre 2026';
+for(let i=1;i<=12;i++) short.text[1][i]='21';
+for(let i=20;i<=31;i++) short.text[1][i]='22';
+short.text[4].fill(''); short.text[4][0]='8';
+Object.assign(sheet,short);
+parsed=api.parseWeek_('short-week');
+assert.equal(Array.from(parsed.holidayDays).join(','),'THU,FRI');
+assert.equal(api.weekTeachingHealth_(parsed).days,3);
+assert.equal(api.weekTeachingHealth_(parsed).n,2);
+// The same incomplete grid with another Monday heading is not a closure.
+short.text[0][4]='14 AL 18 de diciembre 2026';
+for(let i=1;i<=12;i++) short.text[1][i]='14';
+for(let i=20;i<=31;i++) short.text[1][i]='15';
+assert.equal(api.parseWeek_('short-week').holidayDays.length,0);
 const mkHoliday = days => ({holidayDays:days,classes:[],parserWarnings:[]});
 assert.equal(api.validateWeek_(mkHoliday(['MON','TUE','WED','THU','FRI']))
   .issues.some(i=>i.kind==='empty-timetable'),false,
