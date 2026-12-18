@@ -33,4 +33,5 @@ jobs:
           node tests/visual-polish.test.cjs
           node tests/layout-mode.test.cjs
           node tests/staff-week.test.cjs
+          node tests/adaptive-workspace.test.cjs
           node tests/hardening.test.cjs

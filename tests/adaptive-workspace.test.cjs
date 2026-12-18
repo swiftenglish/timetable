@@ -8,13 +8,32 @@ const section=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i+1);assert.ok(i>
 const api=vm.runInNewContext([
   section('  function sameTimetableContent(', '  function fetchAll('),
   section('  function patchMasterChildren(', '  function patchMasterMarkup('),
-  '({sameTimetableContent,patchMasterChildren});'
-].join('\n'));
+  section('  function refreshCalendarClock(', '  function renderWeekCalendar('),
+  '({sameTimetableContent,patchMasterChildren,refreshCalendarClock});'
+].join('\n'),{
+  DAYS:[['MON','Monday'],['TUE','Tuesday'],['WED','Wednesday'],['THU','Thursday'],['FRI','Friday']],
+  dayDate:(res,i)=>new Date(2026,11,14+i),
+  isSchoolClosedDay:(res,d)=>res.holidayDays.includes(d)
+});
 assert.equal(api.sameTimetableContent({classes:[{code:'B2 1'}],sourceCheckedAt:1,sourceModifiedAt:2},
   {classes:[{code:'B2 1'}],sourceCheckedAt:4,sourceModifiedAt:3}),true);
 assert.equal(api.sameTimetableContent({classes:[{code:'B2 1'}]},{classes:[{code:'B2 2'}]}),false);
 assert.equal(api.sameTimetableContent({holidayDays:[]},{holidayDays:['FRI']}),false);
 assert.equal(api.sameTimetableContent(null,{}),false);
+const toggleState=()=>({values:{},toggle(k,v){this.values[k]=v;}});
+const headings=Array.from({length:5},()=>({classList:toggleState(),label:{},querySelector(){return this.label;}}));
+const events=[{dataset:{endMinute:'600'},classList:toggleState()},{dataset:{endMinute:'660'},classList:toggleState()}];
+const lanes=Array.from({length:5},(_,i)=>({classList:toggleState(),querySelectorAll:()=>i===0?events:[]}));
+const calendar={querySelectorAll:sel=>sel==='.cal-heading'?headings:lanes};
+api.refreshCalendarClock(calendar,{holidayDays:['FRI']},new Date(2026,11,14,10,30));
+assert.equal(headings[0].label.textContent,'Today');
+assert.equal(headings[4].label.textContent,'Closed');
+assert.equal(events[0].classList.values.past,true);
+assert.equal(events[1].classList.values.past,false);
+api.refreshCalendarClock(calendar,{holidayDays:['FRI']},new Date(2026,11,15,9,0));
+assert.equal(headings[0].label.textContent,'Monday');
+assert.equal(headings[1].label.textContent,'Today');
+assert.equal(events[1].classList.values.past,true);
 class Node {
   constructor(name,key='',children=[]){
     this.name=name;this.dataset={masterLane:key};

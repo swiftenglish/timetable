@@ -1464,7 +1464,9 @@
         store.set('lastData', JSON.stringify(weeks));
         const sameCalendar = reuseCalendar && sel.value === previousTeacher &&
           sameTimetableContent(previousWeek, data[offset]);
-        if (!sameCalendar) {
+        if (sameCalendar && previousCalendar) {
+          refreshCalendarClock(previousCalendar,data[offset],new Date());
+        } else if (!sameCalendar) {
           render();
           if (calendarPosition && sel.value === previousTeacher &&
               previousWeek.mondayIso === data[offset]?.mondayIso) {
@@ -2165,6 +2167,30 @@
 
   // A five-column, vertically timed week. Lesson positions are calculated from
   // the actual class times, not pre-set timetable periods.
+  function refreshCalendarClock(calendar,res,now) {
+    const today=now.toDateString(), midnight=new Date(now).setHours(0,0,0,0);
+    const minute=now.getHours()*60+now.getMinutes();
+    const headings=calendar.querySelectorAll('.cal-heading');
+    const lanes=calendar.querySelectorAll('.cal-lane');
+    DAYS.forEach(([key,name],i)=>{
+      const date=dayDate(res,i), current=date.toDateString()===today;
+      const heading=headings[i],lane=lanes[i];
+      if(heading){
+        heading.classList.toggle('is-today',current);
+        const label=heading.querySelector('small');
+        if(label)label.textContent=isSchoolClosedDay(res,key)?'Closed':current?'Today':name;
+      }
+      if(lane){
+        lane.classList.toggle('is-today',current);
+        lane.querySelectorAll('.cal-event').forEach(event=>{
+          const end=Number(event.dataset.endMinute);
+          event.classList.toggle('past',date.getTime()<midnight||
+            (current&&Number.isFinite(end)&&end<=minute));
+        });
+      }
+    });
+  }
+
   function renderWeekCalendar(res, mine, changes) {
     if (!mine.length && !(res.holidayDays || []).length)
       return '<p class="status">No lessons scheduled this week.</p>';
@@ -2229,7 +2255,7 @@
           '" aria-label="' + esc(detail) + '" title="' + esc(detail) +
           '" data-code="' + esc(c.code) + '" data-when="' +
           esc(DAYS[i][1] + ' ' + dayDate(res, i).getDate() + ' · ' + c.start + '–' + c.end) +
-          '" data-place="' + esc(place) + '" data-status="' +
+          '" data-place="' + esc(place) + '" data-end-minute="' + end + '" data-status="' +
           (uncertain ? 'uncertain' : 'confirmed') +
           '" style="--c:' + (c.colour || 'var(--mine)') + ';top:' + top + 'px;height:' + height +
           'px;left:calc(' + left + '% + 4px);width:calc(' + width + '% - 8px)">' +
