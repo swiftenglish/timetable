@@ -927,15 +927,40 @@
   .master-wrap .weeks button small { font-size:12px; margin-top:1px; }
   .master-toolbar { position:sticky; top:0; z-index:8; background:var(--paper); padding:var(--space-1) 0 var(--space-2); }
   .master-options {
-    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
-    gap:4px; padding:3px; max-width:540px;
-    border:1px solid var(--line); border-radius:var(--radius-control); background:var(--surface);
+    display:grid; grid-template-columns:minmax(0,1fr) auto;
+    gap:8px; max-width:540px; align-items:center;
   }
+  .master-options > .master-choice {
+    border:1px solid var(--line); border-radius:var(--radius-control);
+    background:var(--surface); padding:3px;
+  }
+  .master-settings { position:relative; min-width:0; }
+  .master-settings > summary {
+    display:flex; align-items:center; gap:7px; min-height:44px;
+    padding:6px 8px; cursor:pointer; color:var(--mine);
+    font-size:13px; font-weight:700; list-style:none;
+    border-radius:var(--radius-control);
+  }
+  .master-settings > summary::-webkit-details-marker { display:none; }
+  .master-settings > summary::after {
+    content:''; width:6px; height:6px; border-right:1.5px solid currentColor;
+    border-bottom:1.5px solid currentColor; transform:rotate(45deg);
+    margin:0 2px 3px 0; flex:none;
+  }
+  .master-settings[open] > summary { background:var(--now); }
+  .master-settings[open] > summary::after { transform:rotate(225deg); margin-bottom:0; }
+  .master-settings-panel {
+    position:absolute; z-index:12; right:0; top:calc(100% + 4px);
+    width:260px; max-width:calc(100vw - 42px); padding:12px;
+    background:var(--surface); border:1px solid var(--control-line);
+    border-radius:var(--radius-panel);
+  }
+  .master-settings-panel p { margin:0 0 6px; font-size:13px; color:var(--muted); }
+  .master-settings-panel .master-choice button { border-color:var(--line); }
   .master-choice {
     display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); min-width:0;
     gap:2px; padding:0; border:0; background:transparent;
   }
-  .master-choice + .master-choice { padding-inline-start:4px; border-inline-start:1px solid var(--line); }
   .master-choice button, .master-jump button {
     font:inherit; font-size:14px; color:var(--ink); border:1px solid transparent;
     padding:5px 4px; cursor:pointer; min-width:0; min-height:44px;
@@ -950,6 +975,9 @@
   .master-jump { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; max-width:540px; margin:8px 0 4px; }
   .master-jump button { padding:5px 3px; white-space:nowrap; background:var(--surface); border-color:var(--line); }
   .master-context { margin:4px 0 0; font-size:13px; color:var(--muted); }
+  .master-update:not(:empty) { margin-inline-start:6px; color:var(--mine); }
+  .master-scroll { scrollbar-color:var(--control-line) var(--surface); }
+  .master-agenda summary { width:max-content; max-width:100%; }
   .master-scroll { max-height:65vh; max-height:65dvh; border-radius:var(--radius-panel); }
   .master-scroll.comfortable .master-event strong { font-size:13px; white-space:normal; overflow-wrap:anywhere; }
   .master-scroll.comfortable .master-event small { font-size:12px; white-space:normal; overflow-wrap:anywhere; }
@@ -979,8 +1007,8 @@
   }
   @media(max-width:350px) {
     .app-topbar .brand-label { font-size:13px; }
-    .master-options { grid-template-columns:minmax(0,1fr); }
-    .master-choice + .master-choice { border-inline-start:0; padding-inline-start:0; padding-top:3px; border-top:1px solid var(--line); }
+    .master-options { grid-template-columns:minmax(0,1fr) auto; gap:4px; }
+    .master-settings > summary { font-size:12px; padding-inline:4px; }
   }
   @media(prefers-reduced-motion:reduce) {
     .views button { transition:none; }
@@ -1209,18 +1237,28 @@
     const menu = typeof layoutControl.closest === 'function'
       ? layoutControl.closest('details') : null;
     if (menu) menu.open = false;
+    if (typeof view !== 'undefined' && view === 'staff') render();
   };
   const mobileShortcut = $('mobileLayoutShortcut');
-  if (mobileShortcut) mobileShortcut.onclick = () => applyLayout('mobile');
+  if (mobileShortcut) mobileShortcut.onclick = () => {
+    applyLayout('mobile');
+    if (typeof view !== 'undefined' && view === 'staff') render();
+  };
   applyLayout(store.get('layoutMode'));
 
   let weekMode = store.get('weekMode') === 'calendar' ? 'calendar' : 'list';
   let masterModeChoice = ['day','week'].includes(store.get('masterMode')) ? store.get('masterMode') : 'auto';
   let masterDensity = ['compact','comfortable'].includes(store.get('masterDensity')) ? store.get('masterDensity') : 'auto';
   let masterDay = '', masterWeekKey = '', masterRenderKey = '';
+  const masterBrowse = readMasterBrowse();
+  window.addEventListener('pagehide', () => rememberMasterPosition(true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) rememberMasterPosition(true);
+  });
 
   // ---------- controls ----------
   document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
+    rememberMasterPosition(true);
     view = b.dataset.view;
     document.querySelectorAll('[data-view]').forEach(x => x.setAttribute('aria-pressed', x === b));
     if (view === 'today') offset = 0;
@@ -1229,6 +1267,7 @@
     load();
   });
   document.querySelectorAll('[data-week]').forEach(b => b.onclick = () => {
+    rememberMasterPosition(true);
     offset = Number(b.dataset.week); syncWeekButtons();
     if (view === 'rooms') resetRoomPickers();
     load();
@@ -1395,21 +1434,47 @@
     return result;
   }
 
+  function sameTimetableContent(a, b) {
+    if (!a || !b) return false;
+    const content = ({sourceCheckedAt,sourceModifiedAt,...rest}) => rest;
+    return JSON.stringify(content(a)) === JSON.stringify(content(b));
+  }
+
   function fetchAll() {
     if (loading) return loading;
+    const hadRequestError = requestError;
     requestError = false;
     loading = fetch(SCRIPT_URL + '?api=weeks&v=' + Date.now(), { cache: 'no-store' })
       .then(r => { if (!r.ok) throw new Error('Timetable service answered ' + r.status + '.'); return r.json(); })
       .then(res => {
         if (res.error) throw new Error(res.error);
         if (!res.weeks || res.weeks.length < 2) throw new Error('Incomplete timetable response.');
+        const previousWeek = data[offset], previousTeacher = sel.value;
+        const reuseCalendar = view === 'week' && weekMode === 'calendar' &&
+          isFresh && !hadRequestError && previousWeek?.found;
+        const previousCalendar = reuseCalendar && typeof out.querySelector === 'function'
+          ? out.querySelector('.calendar-scroll') : null;
+        const calendarPosition = previousCalendar
+          ? {left:previousCalendar.scrollLeft, top:previousCalendar.scrollTop} : null;
         isFresh = true;
         lastCheckedAt = Date.now();
         store.set('lastCheckedAt', String(lastCheckedAt));
         const weeks = res.weeks.map(withoutFreeText);
         accept(0, weeks[0]); accept(1, weeks[1]);
         store.set('lastData', JSON.stringify(weeks));
-        render();
+        const sameCalendar = reuseCalendar && sel.value === previousTeacher &&
+          sameTimetableContent(previousWeek, data[offset]);
+        if (!sameCalendar) {
+          render();
+          if (calendarPosition && sel.value === previousTeacher &&
+              previousWeek.mondayIso === data[offset]?.mondayIso) {
+            const calendar = out.querySelector('.calendar-scroll');
+            if (calendar) {
+              calendar.scrollLeft = calendarPosition.left;
+              calendar.scrollTop = calendarPosition.top;
+            }
+          }
+        }
       })
       .catch(err => {
         requestError = true;
@@ -1632,9 +1697,16 @@
       '<p>These changes are compared with the timetable you last acknowledged.</p>' +
       '<ul>' + lines.join('') + '</ul><button type="button" data-action="ack">Mark changes as seen</button></section>';
   }
+  out.addEventListener('pointerdown', e => {
+    if (view === 'staff' && !e.target.closest('.master-settings')) closeMasterSettings();
+  });
+  out.addEventListener('keydown', e => {
+    if (view === 'staff' && e.key === 'Escape' && closeMasterSettings(true)) e.preventDefault();
+  });
   out.addEventListener('click', e => {
     const control = e.target.closest('[data-master-mode], [data-master-density]');
     if (control) {
+      rememberMasterPosition(true);
       if (control.dataset.masterMode) {
         masterModeChoice = control.dataset.masterMode;
         store.set('masterMode', masterModeChoice);
@@ -1642,23 +1714,24 @@
         masterDensity = control.dataset.masterDensity;
         store.set('masterDensity',masterDensity);
       }
-      masterRenderKey = '';
+      closeMasterSettings();
       render();
-      const key = control.dataset.masterMode ? 'mode' : 'density';
-      const value = control.dataset.masterMode || control.dataset.masterDensity;
-      out.querySelector('[data-master-'+key+'="'+value+'"]')?.focus();
+      if (control.dataset.masterMode)
+        out.querySelector('[data-master-mode="'+control.dataset.masterMode+'"]')?.focus({preventScroll:true});
+      else out.querySelector('.master-settings > summary')?.focus({preventScroll:true});
       return;
     }
     const jump = e.target.closest('[data-master-day]');
     if (jump) {
+      rememberMasterPosition(true);
       masterDay = jump.dataset.masterDay;
       if (masterMode() === 'day') {
-        masterRenderKey = '';
         render();
         out.querySelector('[data-master-day="'+masterDay+'"]')?.focus();
       } else {
         selectMasterDay(data[offset], masterDay);
         scrollMasterDay(masterDay);
+        rememberMasterPosition(true);
       }
       return;
     }
@@ -1847,6 +1920,82 @@
       (uncertain ? '<small>To confirm</small>' : '') + '</button>';
   }
 
+  // Persist presentation state only. The bounded cache contains no lesson
+  // content or credentials; expired weeks naturally fall out of the LRU.
+  function readMasterBrowse() {
+    try {
+      const pairs = JSON.parse(store.get('masterBrowse:v1') || '[]');
+      return new Map(Array.isArray(pairs) ? pairs.filter(p =>
+        Array.isArray(p) && p.length === 2 && typeof p[0] === 'string').slice(-32) : []);
+    } catch (e) { return new Map(); }
+  }
+  function putMasterBrowse(key,value) {
+    masterBrowse.delete(key); masterBrowse.set(key,value);
+    while(masterBrowse.size>32) masterBrowse.delete(masterBrowse.keys().next().value);
+  }
+  function rememberMasterPosition(persist=false) {
+    if(view!=='staff'||!masterRenderKey||typeof out.querySelector!=='function')return;
+    const scroller=out.querySelector('.master-scroll');
+    if(!scroller)return;
+    putMasterBrowse(masterRenderKey,{
+      left:Math.max(0,Number(scroller.scrollLeft)||0),
+      top:Math.max(0,Number(scroller.scrollTop)||0)
+    });
+    if(DAYS.some(([d])=>d===masterDay))putMasterBrowse('day:'+masterWeekKey,masterDay);
+    if(persist)store.set('masterBrowse:v1',JSON.stringify([...masterBrowse]));
+  }
+  function closeMasterSettings(restoreFocus=false) {
+    if(typeof out.querySelector!=='function')return false;
+    const menu=out.querySelector('.master-settings');
+    if(!menu?.open)return false;
+    menu.open=false;
+    if(restoreFocus)menu.querySelector('summary')?.focus({preventScroll:true});
+    return true;
+  }
+  // Patch only changed nodes in an existing grid. Match lane identities before
+  // recursing so a changed room structure cannot retain a misleading lesson.
+  function patchMasterChildren(parent,next) {
+    const before=Array.from(parent.children),after=Array.from(next.children);
+    let changed=false;
+    after.forEach((node,i)=>{
+      const old=before[i];
+      if(!old){parent.append(node);changed=true;return;}
+      if(old.isEqualNode(node))return;
+      if(old.classList.contains('master-lane')&&node.classList.contains('master-lane')&&
+          old.dataset.masterLane===node.dataset.masterLane&&
+          old.getAttribute('class')===node.getAttribute('class')&&
+          old.getAttribute('style')===node.getAttribute('style')){
+        changed=patchMasterChildren(old,node)||changed;
+      }else{old.replaceWith(node);changed=true;}
+    });
+    before.slice(after.length).forEach(node=>{node.remove();changed=true;});
+    return changed;
+  }
+  function patchMasterMarkup(parent,html) {
+    const next=parent.ownerDocument.createElement('template');
+    next.innerHTML=html;
+    return patchMasterChildren(parent,next.content);
+  }
+  function refreshMasterGrid(scroller,grid,html,style) {
+    const active=grid.ownerDocument.activeElement;
+    const focused=active&&grid.contains(active);
+    const signature=focused&&active.dataset?.when
+      ? [active.dataset.when,active.dataset.code,active.dataset.place] : null;
+    const left=scroller.scrollLeft,top=scroller.scrollTop;
+    const geometryChanged=grid.getAttribute('style')!==style;
+    if(geometryChanged)grid.setAttribute('style',style);
+    const changed=patchMasterMarkup(grid,html)||geometryChanged;
+    if(changed){
+      scroller.scrollLeft=left;scroller.scrollTop=top;
+      if(focused&&!grid.contains(active)){
+        const matches=signature?Array.from(grid.querySelectorAll('.master-event')).filter(b=>
+          [b.dataset.when,b.dataset.code,b.dataset.place].every((v,i)=>v===signature[i])):[];
+        (matches.length===1?matches[0]:scroller).focus({preventScroll:true});
+      }
+    }
+    return changed;
+  }
+
   function masterMode() {
     if (masterModeChoice !== 'auto') return masterModeChoice;
     if (store.get('layoutMode') === 'desktop') return 'week';
@@ -1897,13 +2046,17 @@
     const laneWidth=density==='compact'?92:132;
     const weekKey=String(res.mondayIso||res.mondayLabel);
     if(masterWeekKey!==weekKey||!masterDay) {
-      masterWeekKey=weekKey; masterDay=defaultMasterDay(res);
+      masterWeekKey=weekKey;
+      const remembered=masterBrowse.get('day:'+weekKey);
+      masterDay=DAYS.some(([d])=>d===remembered)?remembered:defaultMasterDay(res);
     }
     const visible=mode==='day'?days.filter(d=>d.key===masterDay):days;
     const key=[weekKey,mode,density,mode==='day'?masterDay:''].join('|');
     const previous=out.querySelector('.master-scroll');
     const same=previous&&masterRenderKey===key;
-    const left=same?previous.scrollLeft:0,top=same?previous.scrollTop:0;
+    const saved=masterBrowse.get(key);
+    const left=same?previous.scrollLeft:Math.max(0,Number(saved?.left)||0);
+    const top=same?previous.scrollTop:Math.max(0,Number(saved?.top)||0);
     const agendaOpen=out.querySelector('.master-agenda')?.open===true;
     const height=(last-first)*rowHeight/30;
     $('sub').textContent='Week of '+res.mondayLabel;
@@ -1918,7 +2071,7 @@
       d.lanes.forEach((l,j)=>{
         const edge=j===d.lanes.length-1?' master-day-end':'';
         grid+='<div class="master-room'+edge+'" style="grid-row:2;grid-column:'+col+'" aria-label="'+esc(d.name+' '+(l.key.startsWith('room:')?'Room ':'')+l.label)+'">'+esc(l.label)+'</div>'+
-          '<div class="master-lane'+edge+(closed?' master-closed':'')+'" style="grid-row:3;grid-column:'+col+';height:'+height+'px">'+
+          '<div class="master-lane'+edge+(closed?' master-closed':'')+'" data-master-lane="'+esc(d.key+'|'+l.key)+'" style="grid-row:3;grid-column:'+col+';height:'+height+'px">'+
           (closed?'':masterArrange(l.lessons).map(item=>masterEvent(item,d.name,date,first,rowHeight)).join(''))+'</div>';
         col++;
       });
@@ -1926,23 +2079,43 @@
     let ticks='';
     for(let t=first;t<last;t+=30)ticks+='<span class="master-tick" style="top:'+(t-first)*rowHeight/30+'px">'+esc(fmtTime(t))+'</span>';
     grid+='<div class="master-hours" style="grid-row:3;grid-column:1;height:'+height+'px">'+ticks+'</div>';
+    const gridStyle='--row-height:'+rowHeight+'px;grid-template-columns:52px repeat('+cols+', minmax('+laneWidth+'px, 1fr))';
+    const existingGrid=same&&out.querySelector('.master-grid');
+    // Automatic refresh keeps the toolbar, disclosure, viewport and unchanged
+    // lesson buttons intact. Only real content changes touch the grid.
+    if(existingGrid){
+      const changed=refreshMasterGrid(previous,existingGrid,grid,gridStyle);
+      const agenda=out.querySelector('#masterAgenda');
+      const agendaChanged=agenda?patchMasterMarkup(agenda,masterAgenda(res,masterDay)):false;
+      const status=out.querySelector('#masterUpdate');
+      if(status&&(changed||agendaChanged))status.textContent='Timetable updated';
+      return;
+    }
     out.innerHTML='<div class="master-toolbar"><div class="master-options"><div class="master-choice" role="group" aria-label="Master view">'+buttons([['day','Single day'],['week','Full week']],'mode',mode)+'</div>'+
-      '<div class="master-choice" role="group" aria-label="Grid density">'+buttons([['compact','Compact'],['comfortable','Comfortable']],'density',density)+'</div></div>'+
-      '<div class="master-jump" role="group" aria-label="Choose weekday">'+buttons(dayButtons,'day',masterDay)+'</div><p class="master-context">Viewing <strong id="masterVisibleDay">'+esc(DAYS.find(([d])=>d===masterDay)[1])+'</strong> · Dashed blocks need confirmation.</p></div>'+
+      '<details class="master-settings"><summary>View options</summary><div class="master-settings-panel"><p>Grid density</p><div class="master-choice" role="group" aria-label="Grid density">'+buttons([['compact','Compact'],['comfortable','Comfortable']],'density',density)+'</div></div></details></div>'+
+      '<div class="master-jump" role="group" aria-label="Choose weekday">'+buttons(dayButtons,'day',masterDay)+'</div><p class="master-context">Viewing <strong id="masterVisibleDay">'+esc(DAYS.find(([d])=>d===masterDay)[1])+'</strong> · Dashed blocks need confirmation.<span id="masterUpdate" class="master-update" role="status"></span></p></div>'+
       '<details class="master-agenda"'+(agendaOpen?' open':'')+'><summary>Lesson list</summary><div id="masterAgenda">'+masterAgenda(res,masterDay)+'</div></details>'+
       '<div class="master-scroll '+density+'" tabindex="0" role="region" aria-label="Master timetable by day, room and time">'+
-      '<div class="master-grid" style="--row-height:'+rowHeight+'px;grid-template-columns:52px repeat('+cols+', minmax('+laneWidth+'px, 1fr))">'+grid+'</div></div>'+
+      '<div class="master-grid" style="'+gridStyle+'">'+grid+'</div></div>'+
       '<p class="calendar-intro">Scroll across rooms. Select a lesson for its full details.</p>';
     masterRenderKey=key;
     const current=out.querySelector('.master-scroll');
     if(current) {
       current.scrollLeft=left; current.scrollTop=top;
-      if(mode==='week'&&!same)scrollMasterDay(masterDay);
-      if(mode==='week'&&typeof current.addEventListener==='function')current.addEventListener('scroll',()=>{
-        const headings=Array.from(current.querySelectorAll('.master-day'));
-        const pos=current.scrollLeft+52;
-        const heading=headings.filter(el=>el.offsetLeft<=pos+4).pop()||headings[0];
-        if(heading&&heading.dataset.day!==masterDay)selectMasterDay(res,heading.dataset.day);
+      if(mode==='week'&&!same&&!saved)scrollMasterDay(masterDay);
+      if(typeof current.addEventListener==='function')current.addEventListener('scroll',()=>{
+        if(out.querySelector('.master-scroll')!==current)return;
+        const settings=out.querySelector('.master-settings');
+        // A consultation gesture closes secondary controls, but never hides
+        // a keyboard-focused control or the explicitly expanded lesson list.
+        if(settings?.open&&!settings.contains(document.activeElement))closeMasterSettings();
+        if(mode==='week'){
+          const headings=Array.from(current.querySelectorAll('.master-day'));
+          const pos=current.scrollLeft+52;
+          const heading=headings.filter(el=>el.offsetLeft<=pos+4).pop()||headings[0];
+          if(heading&&heading.dataset.day!==masterDay)selectMasterDay(data[offset]||res,heading.dataset.day);
+        }
+        rememberMasterPosition();
       },{passive:true});
     }
   }

@@ -73,7 +73,10 @@ assert.match(css,/\.body\s*\{[^}]*border-left:\s*6px solid var\(--c\)/s,
 // not take up prominent space on Home or My week.
 assert.match(html,/<div class="app-topbar">[\s\S]*?<p class="brand-label">Timetable<\/p>\s*<details class="appearance-menu">/);
 assert.equal((html.match(/<p class="brand-label">Timetable<\/p>/g)||[]).length,1);
-assert.match(css,/\.master-options\s*\{[^}]*display:grid[^}]*border:1px solid var\(--line\)/s);
+assert.match(css,/\.master-options\s*\{[^}]*display:grid/s);
+assert.match(css,/\.master-options > \.master-choice\s*\{[^}]*border:1px solid var\(--line\)/s);
+assert.match(css,/\.master-settings-panel\s*\{[^}]*position:absolute/s);
+assert.match(css,/\.master-settings > summary\s*\{[^}]*min-height:44px/s);
 assert.match(css,/\.master-choice\s*\{[^}]*border:0; background:transparent/s);
 assert.match(css,/\.master-choice button, \.master-jump button\s*\{[^}]*min-height:44px/s);
 assert.match(css,/\.master-wrap \.weeks button\[aria-pressed="true"\]\s*\{[^}]*background:var\(--now\)/s);
@@ -103,7 +106,7 @@ assert.equal(manifest.background_color,'#f7f8fa');
 assert.equal(manifest.theme_color,'#f7f8fa');
 assert.match(html,/<meta name="theme-color" content="#f7f8fa">/);
 assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'),
-  /swift-timetable-shell-2026-12-master-calm/);
+  /swift-timetable-shell-2026-12-adaptive-workspace/);
 for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))
   new vm.Script(m[1]);
 console.log('PASS: visual design tokens, Material contrast, concise Home, accessible controls and PWA fallback.');
