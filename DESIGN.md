@@ -6,7 +6,7 @@ A read-only school operations tool for teachers and coordinators. Preserve the S
 ## Layout
 - Home: current and next confirmed lesson, then today's lessons and change information.
 - My week: personal list or calendar; calendar subscription after the schedule.
-- Master: a five-day room grid on wide screens, single-day grid on narrow screens by default. Both modes are available at any size. Weekday controls, selected day and density choices are persistent while browsing the grid. A semantic day table provides a readable alternative.
+- Master: a five-day room grid on wide screens, single-day grid on narrow screens by default. Both modes are available at any size. Weekday controls stay visible; grid density lives in a compact native View options disclosure which closes on outside consultation gestures. Device-local bounded browsing state preserves the selected weekday and grid position for each week, mode and density. Automatic refreshes patch only changed Master nodes, keeping the scroll viewport and unchanged lessons intact. Personal calendar refreshes ignore source-timestamp-only updates. A semantic day table provides a readable alternative.
 - Free rooms: labelled day, time and duration controls; unavailable or uncertain bookings are never offered as free.
 - Checks: operational warnings and source details. The shared sync bar reports source freshness in every view.
 

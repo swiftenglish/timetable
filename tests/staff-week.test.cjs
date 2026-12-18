@@ -31,14 +31,14 @@ const sandbox = {$:id=>nodes[id], out, sel, APP_URL:'https://example.invalid/',
   document:{querySelector:()=>({classList:{toggle:(name,value)=>classes[name]=value}})},
   updateSourceStatus(){}, syncWeekMode(){}, teacherLessons:()=>[],
   renderToday:()=>personalRender++, renderWeek:()=>personalRender++,
-  view:'staff', offset:0, weekMode:'calendar', data:{}, masterModeChoice:'week', masterDensity:'compact', masterDay:'MON', masterWeekKey:'2026-12-14T12:00:00Z', masterRenderKey:'2026-12-14T12:00:00Z|week|compact|', store:{get:()=>null},window:{}};
+  view:'staff', offset:0, weekMode:'calendar', data:{}, masterModeChoice:'week', masterDensity:'compact', masterDay:'MON', masterWeekKey:'2026-12-14T12:00:00Z', masterRenderKey:'2026-12-14T12:00:00Z|week|compact|', masterBrowse:new Map(), store:{get:()=>null,set:()=>{}},window:{}};
 vm.createContext(sandbox);
 vm.runInContext([
   oneLine('const DAYS ='), oneLine('const isUncertain ='),
   section('  function isSchoolClosedDay(', '  function closedDayCard('),
   section('  function render() {', '  function renderWeek(res, mine)'),
   ...['function dayDate(', 'function byStart(', 'function toMins(', 'function fmtTime(', 'function esc('].map(oneLine),
-  'this.api = {masterWeekModel, masterColours, masterArrange, masterMode, masterAgenda, render};'
+  'this.api = {masterWeekModel, masterColours, masterArrange, masterMode, masterAgenda, rememberMasterPosition, patchMasterChildren, render};'
 ].join('\n'), sandbox);
 const {masterWeekModel,masterColours,masterArrange,render} = sandbox.api;
 const lesson = (overrides={})=>({day:'MON',start:'10:00',end:'11:00',room:'2',code:'B2',teacher:'Alex',colour:'#123456',status:'confirmed',...overrides});
@@ -93,13 +93,19 @@ assert.match(out.innerHTML,/data-master-day="FRI"/);
 assert.match(out.innerHTML,/Single day/);
 assert.match(out.innerHTML,/Full week/);
 assert.match(out.innerHTML,/<div class="master-options"><div class="master-choice" role="group" aria-label="Master view">/);
+assert.match(out.innerHTML,/<details class="master-settings"><summary>View options<\/summary>/);
 assert.match(out.innerHTML,/<div class="master-choice" role="group" aria-label="Grid density">/);
+assert.match(out.innerHTML,/id="masterUpdate" class="master-update" role="status"/);
+assert.match(out.innerHTML,/data-master-lane="MON\|room:2"/);
 assert.match(out.innerHTML,/data-master-density="compact" aria-pressed="true">Compact/);
 assert.match(out.innerHTML,/data-master-density="comfortable" aria-pressed="false">Comfortable/);
 assert.match(out.innerHTML,/<summary>Lesson list<\/summary>/);
 assert.match(out.innerHTML,/master-agenda-table/);
 assert.match(out.innerHTML,/scope="col"/);
 assert.equal(JSON.stringify(week),before);
+sandbox.api.rememberMasterPosition(true);
+assert.equal(sandbox.masterBrowse.get('day:2026-12-14T12:00:00Z'),'MON');
+assert.equal(sandbox.masterBrowse.get('2026-12-14T12:00:00Z|week|compact|').left,123);
 sandbox.masterModeChoice='day';sandbox.masterDay='TUE';sandbox.masterDensity='comfortable';
 render();
 assert.match(out.innerHTML,/repeat\(4, minmax\(132px, 1fr\)\)/);
@@ -110,6 +116,9 @@ assert.match(out.innerHTML,/--row-height:52px/);
 sandbox.masterDay='WED';render();
 assert.match(out.innerHTML,/School closed/);
 sandbox.masterModeChoice='week';sandbox.masterDensity='compact';
+render();
+assert.equal(scroller.scrollLeft,123,'returning to full week restores horizontal position');
+assert.equal(scroller.scrollTop,45,'returning to full week restores vertical position');
 sandbox.offset=1;render();assert.match(out.innerHTML,/No timetable yet for the week of 21 Dec/);
 sandbox.offset=0;sandbox.view='week';render();
 assert.equal(sel.hidden,false);assert.equal(sel.value,'Alex');
