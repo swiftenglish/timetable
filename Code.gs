@@ -24,6 +24,7 @@ const SOURCE_OWNERS = [
 const SOURCE_TIMETABLE_FILES = [
   '1WQt2EE8mLK7jYh_CUhaxiWplOgSp43_28oKcnls6bOU', // 30 Nov–4 Dec 2026
   '1TommWcwZDf9lSmsrWlhprQhiPXicl8UVpjpLklRLMWU', // 7–11 Dec 2026
+  '1H6WN5lexnTAcCXxe0oHXQ4g89TZlEG7VVCXb_BMaEbo', // 21–23 Dec 2026 (approved shared short week)
 ];
 const GRID_TAB = 'TT';                             // tab name in each weekly file
 // Extra people to receive warnings (you always get them), e.g. the head of studies.
