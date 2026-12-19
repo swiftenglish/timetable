@@ -17,6 +17,7 @@ const SOURCE_OWNERS = [
   'patriciaswiftzgz@gmail.com',
   'susanaswift1@gmail.com',
   'hannahtorrejon11@gmail.com',
+  'swifttimetable@gmail.com',
 ];
 // Explicitly trusted weekly timetable files shared with the app account.
 // They may be owned by someone other than the person who shared them, so an

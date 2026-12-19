@@ -43,6 +43,8 @@ const context = {
     searchFiles:query=>{
       assert.match(query,/hannahtorrejon11@gmail.com/,
         'Hannah must be included among authorised owners');
+      assert.match(query, /'swifttimetable@gmail\.com' in owners/,
+        'Swift Timetable must be included among authorised owners');
       const unordered=files.filter(f=>!f.sharedOnly).slice().reverse();
       let index=0;
       return {hasNext:()=>index<unordered.length,next:()=>unordered[index++]};
