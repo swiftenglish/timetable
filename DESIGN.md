@@ -19,3 +19,7 @@ Only structured lesson identifiers are published, not appended free-text annotat
 ## Swift Motion v1.0
 
 The shared timing values are 120ms feedback, 200ms state changes and 300ms entrances with cubic-bezier(.16,1,.3,1). Home/My week/Master navigation and List/Calendar retain their selected fills and use a small animated selection mark. Master view, week and weekday controls use stationary press feedback rather than animating replaced grid content. Refresh exposes real busy state and a single finite icon turn; cached data, error and offline labels remain truthful. Native lesson details and Appearance disclosures use brief entrances. Optional movement is enabled only with no reduced-motion preference. Theme colours switch immediately. No fake skeletons, new library, changes to lesson colours, data handling, grid geometry or navigation behaviour. Offline shell cache is versioned with the release.
+
+## Master grid visual polish
+
+Time tick markers align to half-hour boundaries; the first label stays inside the grid. Room headings use the existing bold type weight. Empty grid lines are slightly quieter while day dividers remain distinct. Transparent one-pixel event borders provide visual separation without changing lesson bounds, clickable area, source fill colours or dashed uncertainty cues. Comfortable lesson rows receive a one-pixel text separation; compact density is unchanged. No current-time indicator or new animation is introduced in this pass. Offline shell version updated.

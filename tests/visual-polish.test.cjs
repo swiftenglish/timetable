@@ -103,7 +103,16 @@ assert.equal(manifest.background_color,'#f7f8fa');
 assert.equal(manifest.theme_color,'#f7f8fa');
 assert.match(html,/<meta name="theme-color" content="#f7f8fa">/);
 assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'),
-  /swift-timetable-shell-2026-12-motion-v1/);
+  /swift-timetable-shell-2026-12-master-polish-v1/);
 for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))
   new vm.Script(m[1]);
 console.log('PASS: visual design tokens, Material contrast, concise Home, accessible controls and PWA fallback.');
+
+assert.match(css,/\.master-tick \{ right:9px; transform:translateY\(-50%\); \}/);
+assert.match(css,/\.master-tick:first-child::after \{ top:0; \}/);
+assert.match(css,/\.master-room \{ font-weight:700; font-variant-numeric:tabular-nums; \}/);
+assert.match(css,/\.master-event \{ border-color:transparent; background-clip:padding-box; \}/);
+assert.match(css,/\.master-event\.uncertain \{ border: 2px dashed #465943; \}/);
+assert.match(css,/\.master-lane:not\(\.master-day-end\) \{ border-right-color:var\(--grid-line\); \}/);
+assert.match(css,/\.master-scroll\.comfortable \.master-event strong \+ small \{ margin-top:1px; \}/);
+console.log('PASS: master grid visual-only polish and uncertainty cues.');

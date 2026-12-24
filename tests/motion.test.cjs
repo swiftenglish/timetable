@@ -57,5 +57,5 @@ sandbox.update();
 assert.equal(attributes['aria-busy'],'false');
 assert.equal(nodes.refreshBtn.disabled,false);
 assert.match(nodes.syncStatus.textContent,/Unable to update/);
-assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'), /swift-timetable-shell-2026-12-motion-v1/);
+assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'), /swift-timetable-shell-2026-12-master-polish-v1/);
 console.log('PASS: motion tokens, finite reduced-motion-gated effects, request-linked feedback and offline state.');

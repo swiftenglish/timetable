@@ -1041,6 +1041,36 @@
     .views button[aria-pressed="true"]::after,
     .display-buttons button[aria-pressed="true"]::after { background:Highlight; forced-color-adjust:none; }
   }
+
+  /* Master grid polish: visual separation without changing time geometry. */
+  .master-tick { right:9px; transform:translateY(-50%); }
+  .master-tick::after {
+    content:""; position:absolute; top:50%; right:-9px;
+    width:6px; height:1px; background:var(--control-line);
+    pointer-events:none;
+  }
+  /* Keep the first label inside the scrollable grid; its tick stays at zero. */
+  .master-tick:first-child { transform:none; }
+  .master-tick:first-child::after { top:0; }
+  .master-room { font-weight:700; font-variant-numeric:tabular-nums; }
+  .master-lane {
+    --grid-line:var(--line);
+    background-image:repeating-linear-gradient(to bottom,
+      var(--grid-line) 0, var(--grid-line) 1px,
+      transparent 1px, transparent var(--row-height, 32px));
+  }
+  @supports (color:color-mix(in srgb, black, white)) {
+    .master-lane { --grid-line:color-mix(in srgb,var(--line) 75%,var(--surface)); }
+    .master-lane:not(.master-day-end) { border-right-color:var(--grid-line); }
+  }
+  /* The original 1px border becomes a gutter, not a smaller hit target.
+     Keep dashed uncertainty borders and exact source fill colours. */
+  .master-event { border-color:transparent; background-clip:padding-box; }
+  .master-scroll.comfortable .master-event strong + small { margin-top:1px; }
+  @media(forced-colors:active) {
+    .master-tick::after { background:CanvasText; }
+    .master-event { border-color:ButtonText; }
+  }
 </style>
 </head>
 <body>
