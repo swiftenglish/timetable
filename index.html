@@ -989,9 +989,10 @@
   /* Swift Motion v1.0: selection, refresh and disclosure feedback.
      Keep controls, scroll positions and the lesson grid stationary. */
   :root {
-    --swift-motion-feedback:120ms;
-    --swift-motion-state:200ms;
-    --swift-motion-entrance:300ms;
+    --swift-motion-feedback:100ms;
+    --swift-motion-state:160ms;
+    --swift-motion-menu:180ms;
+    --swift-motion-entrance:220ms;
     --swift-motion-ease:cubic-bezier(.16,1,.3,1);
   }
   .views button, .display-buttons button { position:relative; transition:none; }
@@ -1031,7 +1032,7 @@
     }
     .appearance-menu[open] .appearance-panel {
       transform-origin:top right;
-      animation:swift-disclosure var(--swift-motion-state) var(--swift-motion-ease) 1;
+      animation:swift-disclosure var(--swift-motion-menu) var(--swift-motion-ease) 1;
     }
     .lesson-dialog[open] {
       animation:swift-dialog var(--swift-motion-entrance) var(--swift-motion-ease) 1;
@@ -1071,6 +1072,10 @@
     .master-tick::after { background:CanvasText; }
     .master-event { border-color:ButtonText; }
   }
+/* Motion v1.1: only actual selected/pressed states are animated. */
+@media(prefers-reduced-motion:no-preference){
+ .views button,.display-buttons button,.weeks button,.master-choice button,.master-jump button{transition:background-color var(--swift-motion-state) var(--swift-motion-ease),border-color var(--swift-motion-state) var(--swift-motion-ease),color var(--swift-motion-feedback) var(--swift-motion-ease)}
+}
 </style>
 </head>
 <body>
