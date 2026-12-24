@@ -16,9 +16,9 @@ Light, dark, system and Material themes use common semantic palette roles (paper
 ## Privacy and reliability
 Only structured lesson identifiers are published, not appended free-text annotations. Keep unknown unstructured labels generic and review their source. Preserve internal annotations needed for lesson classification. Do not equate browser fetch time with source-scan time. Keep saved data and truthful stale/offline states. Avoid forcing viewport zoom in desktop mode; contain grid scrolling.
 
-## Swift Motion v1.0
+## Swift Motion v1.1
 
-The shared timing values are 120ms feedback, 200ms state changes and 300ms entrances with cubic-bezier(.16,1,.3,1). Home/My week/Master navigation and List/Calendar retain their selected fills and use a small animated selection mark. Master view, week and weekday controls use stationary press feedback rather than animating replaced grid content. Refresh exposes real busy state and a single finite icon turn; cached data, error and offline labels remain truthful. Native lesson details and Appearance disclosures use brief entrances. Optional movement is enabled only with no reduced-motion preference. Theme colours switch immediately. No fake skeletons, new library, changes to lesson colours, data handling, grid geometry or navigation behaviour. Offline shell cache is versioned with the release.
+The shared timing values are 100ms feedback, 160ms state changes, 180ms menus and 220ms panel/dialog entrances with cubic-bezier(.16,1,.3,1). Home/My week/Master navigation and List/Calendar retain their selected fills and use a small animated selection mark. Master view, week and weekday controls use stationary press feedback rather than animating replaced grid content. Refresh exposes real busy state and a single finite icon turn; cached data, error and offline labels remain truthful. Native lesson details and Appearance disclosures use brief entrances. Optional movement is enabled only with no reduced-motion preference. Theme colours switch immediately. No fake skeletons, new library, changes to lesson colours, data handling, grid geometry or navigation behaviour. Offline shell cache is versioned with the release. Motion v1.1 preserves the subsequent Master grid visual polish.
 
 ## Master grid visual polish
 
