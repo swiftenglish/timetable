@@ -157,6 +157,7 @@ class ClockDate extends Date {
 const timestampNodes=new Map();
 for(const id of ['sourceStatus','syncStatus','syncBar','refreshBtn']){
   timestampNodes.set(id,{textContent:'',hidden:true,disabled:false,
+    setAttribute(name,value){this[name]=String(value)},
     classList:{toggle:(key,value)=>{timestampNodes.get(id).warning=value;}}});
 }
 const context={
