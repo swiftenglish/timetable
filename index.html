@@ -985,6 +985,62 @@
   @media(prefers-reduced-motion:reduce) {
     .views button { transition:none; }
   }
+
+  /* Swift Motion v1.0: selection, refresh and disclosure feedback.
+     Keep controls, scroll positions and the lesson grid stationary. */
+  :root {
+    --swift-motion-feedback:120ms;
+    --swift-motion-state:200ms;
+    --swift-motion-entrance:300ms;
+    --swift-motion-ease:cubic-bezier(.16,1,.3,1);
+  }
+  .views button, .display-buttons button { position:relative; transition:none; }
+  .views button::after, .display-buttons button::after {
+    content:""; position:absolute; inset-inline-start:50%; bottom:3px;
+    width:16px; height:2px; background:var(--mine); border-radius:1px;
+    transform:translateX(-50%); opacity:0; pointer-events:none;
+  }
+  .views button[aria-pressed="true"]::after,
+  .display-buttons button[aria-pressed="true"]::after { opacity:1; }
+  .refresh-mark { display:inline-block; }
+  .syncbar button[aria-busy="true"] { opacity:.8; }
+  .views button:active, .display-buttons button:active,
+  .master-choice button:active, .master-jump button:active,
+  .weeks button:active, .appearance-menu > summary:active {
+    outline:2px solid var(--mine); outline-offset:-3px;
+  }
+  @keyframes swift-refresh { from { transform:rotate(0); } to { transform:rotate(180deg); } }
+  @keyframes swift-disclosure {
+    from { opacity:.92; transform:translateY(-3px) scale(.99); }
+    to { opacity:1; transform:none; }
+  }
+  @keyframes swift-dialog {
+    from { opacity:.92; transform:translateY(4px); }
+    to { opacity:1; transform:none; }
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    .views button::after, .display-buttons button::after {
+      transform:translateX(-50%) scaleX(.35);
+      transition:transform var(--swift-motion-state) var(--swift-motion-ease),
+        opacity var(--swift-motion-feedback) var(--swift-motion-ease);
+    }
+    .views button[aria-pressed="true"]::after,
+    .display-buttons button[aria-pressed="true"]::after { transform:translateX(-50%) scaleX(1); }
+    .syncbar button[aria-busy="true"] .refresh-mark {
+      animation:swift-refresh var(--swift-motion-state) var(--swift-motion-ease) 1;
+    }
+    .appearance-menu[open] .appearance-panel {
+      transform-origin:top right;
+      animation:swift-disclosure var(--swift-motion-state) var(--swift-motion-ease) 1;
+    }
+    .lesson-dialog[open] {
+      animation:swift-dialog var(--swift-motion-entrance) var(--swift-motion-ease) 1;
+    }
+  }
+  @media(forced-colors:active) {
+    .views button[aria-pressed="true"]::after,
+    .display-buttons button[aria-pressed="true"]::after { background:Highlight; forced-color-adjust:none; }
+  }
 </style>
 </head>
 <body>
@@ -1045,7 +1101,7 @@
   </div>
   <div class="syncbar warn" id="syncBar" role="status">
     <span class="sync-label"><span class="sync-dot" aria-hidden="true"></span><span id="syncStatus">Checking timetable…</span></span>
-    <button type="button" id="refreshBtn" aria-label="Refresh the timetable">↻ Refresh</button>
+    <button type="button" id="refreshBtn" aria-label="Refresh the timetable" aria-busy="false"><span class="refresh-mark" aria-hidden="true">↻</span> Refresh</button>
   </div>
   <details class="source-details" id="sourceDetails" hidden>
     <summary>Source details</summary>
@@ -1323,6 +1379,7 @@
     $('syncStatus').textContent = label;
     $('syncBar').classList.toggle('warn', offline || requestError || !isFresh || outdated || sourceLate || !scan);
     $('refreshBtn').disabled = !!loading || offline;
+    $('refreshBtn').setAttribute('aria-busy', String(!!loading && !offline));
     updateSourceStatus();
   }
   function load() {
