@@ -23,3 +23,7 @@ The shared timing values are 100ms feedback, 160ms state changes, 180ms menus an
 ## Master grid visual polish
 
 Time tick markers align to half-hour boundaries; the first label stays inside the grid. Room headings use the existing bold type weight. Empty grid lines are slightly quieter while day dividers remain distinct. Transparent one-pixel event borders provide visual separation without changing lesson bounds, clickable area, source fill colours or dashed uncertainty cues. Comfortable lesson rows receive a one-pixel text separation; compact density is unchanged. No current-time indicator or new animation is introduced in this pass. Offline shell version updated.
+
+## Source maintenance
+
+The editable stylesheet and JavaScript now live in `src/`; `index.html` is generated with `node scripts/build-frontend.cjs`. Preserve cascade order and the existing design tokens. See `docs/frontend-architecture.md` for responsibility boundaries and release checks.

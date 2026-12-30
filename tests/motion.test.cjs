@@ -23,7 +23,7 @@ assert.match(html, /refresh-mark" aria-hidden="true"/);
 const script = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).find(s=>s.includes('function updateSyncStatus()'));
 assert.ok(script);
 const start = script.indexOf('  function updateSyncStatus()');
-const end = script.indexOf('  function load()', start);
+const end = script.indexOf('  function fillTeachers(', start);
 assert.ok(end > start);
 const attributes = {};
 const nodes = {
@@ -58,5 +58,5 @@ sandbox.update();
 assert.equal(attributes['aria-busy'],'false');
 assert.equal(nodes.refreshBtn.disabled,false);
 assert.match(nodes.syncStatus.textContent,/Unable to update/);
-assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'), /swift-timetable-shell-2026-12-master-motion-v11/);
+assert.match(fs.readFileSync(path.join(root,'sw.js'),'utf8'), /swift-timetable-shell-2026-12-modular-source/);
 console.log('PASS: motion tokens, finite reduced-motion-gated effects, request-linked feedback and offline state.');

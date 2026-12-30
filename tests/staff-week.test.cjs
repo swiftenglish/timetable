@@ -35,7 +35,7 @@ const sandbox = {$:id=>nodes[id], out, sel, APP_URL:'https://example.invalid/',
 vm.createContext(sandbox);
 vm.runInContext([
   oneLine('const DAYS ='), oneLine('const isUncertain ='),
-  section('  function isSchoolClosedDay(', '  function closedDayCard('),
+  section('  function isSchoolClosedDay(', '  function teacherLessons('),
   section('  function render() {', '  function renderWeek(res, mine)'),
   ...['function dayDate(', 'function byStart(', 'function toMins(', 'function fmtTime(', 'function esc('].map(oneLine),
   'this.api = {masterWeekModel, masterColours, masterArrange, masterMode, masterAgenda, render};'

@@ -148,7 +148,7 @@ assert.doesNotMatch(after.body,/Teaching now/);
 // Source dates must use Madrid time; stale snapshots are marked separately
 // from stale device connections. Missing metadata must not be invented.
 const timeStart=html.indexOf('  function sourceTimeLabel(');
-const timeEnd=html.indexOf('  function load() {',timeStart);
+const timeEnd=html.indexOf('  function fillTeachers(',timeStart);
 assert.ok(timeStart>0&&timeEnd>timeStart);
 class ClockDate extends Date {
   constructor(...args){super(...(args.length?args:['2026-12-09T10:00:00Z']));}

@@ -14,6 +14,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <style>
+/* Swift English timetable — consolidated source stylesheet.
+   Cascade order is retained for responsive, theme and motion overrides. */
+
   :root {
     --paper: #f7f8fa; --surface: #ffffff; --ink: #1c2531; --muted: #647082;
     --line: #e1e5eb; --control-line: #7c8798; --mine: #2c2a5b;
@@ -29,37 +32,36 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--paper); color: var(--ink);
          font: 16px/1.45 'Atkinson Hyperlegible', system-ui, sans-serif; }
-  .wrap { max-width: 560px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(48px + env(safe-area-inset-bottom, 0px)); }
+  .wrap {  margin: 0 auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(48px + env(safe-area-inset-bottom, 0px)); }
   [hidden] { display: none !important; }
   .logo { display: block; margin: 4px 0 18px; }
-  .logo img { display: block; height: 56px; width: auto; }
+  .logo img { display: block;  width: auto; }
 
   .views { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 4px;
-           background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 18px; }
+           background: var(--surface); border: 1px solid var(--line); border-radius: 12px;  }
   .views button { font: inherit; font-size: 15px; color: var(--muted); background: none; border: 0;
-                  border-radius: 9px; padding: 10px 4px; min-height: 44px; cursor: pointer; }
+                  border-radius: 9px; padding: 10px 4px;  cursor: pointer; }
   .views button[aria-pressed="true"] { background: var(--now); color: var(--ink); font-weight: 700; }
 
-  header { display: grid; gap: 10px; margin-bottom: 8px; }
+  header { display: grid;  margin-bottom: 8px; }
   h1 { font-size: 28px; line-height: 1.15; margin: 0; letter-spacing: -0.01em; }
-  .sub { color: var(--muted); font-size: 15px; }
+  .sub { color: var(--muted);  }
   select, .weeks button {
     font: inherit; color: var(--ink); background: var(--surface);
     border: 1px solid var(--control-line); border-radius: var(--radius-control); padding: 10px 12px; min-height: 44px; width: 100%;
   }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .weeks button { cursor: pointer; text-align: left; }
-  .weeks button small { display: block; color: var(--muted); font-size: 13px; }
+  .weeks button small { display: block; color: var(--muted);  }
   .weeks button[aria-pressed="true"] { border-color: var(--mine); box-shadow: inset 0 0 0 1px var(--mine); }
   :focus-visible { outline: 3px solid var(--mine); outline-offset: 2px; }
 
-  .day { margin-top: 22px; }
-  .day h2 { font-size: 15px; margin: 0 0 8px; color: var(--muted); font-weight: 700; }
+  .day h2 {  margin: 0 0 8px;   }
   .day.is-today h2 { color: var(--ink); }
   .day.is-today h2::after { content: ' · today'; font-weight: 400; color: var(--muted); }
-  .empty { color: var(--muted); font-size: 15px; padding: 4px 0; }
+  .empty { color: var(--muted);  padding: 4px 0; }
 
-  .cls { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .cls { display: grid; grid-template-columns: 64px 1fr;  padding: 12px 0; border-top: 1px solid var(--line); }
   .cls:first-of-type { border-top: 0; }
   .time { font-variant-numeric: tabular-nums; font-weight: 700; }
   .time span { display: block; font-weight: 400; color: var(--muted); font-size: 14px; }
@@ -68,13 +70,13 @@
   .meta { color: var(--muted); font-size: 14px; }
   .cls.past .time, .cls.past .code { color: var(--muted); }
   .cls.past .body { border-left-color: var(--line); }
-  .tag { display: inline-block; font-size: 13px; font-weight: 700; padding: 1px 8px; border-radius: 6px;
+  .tag { display: inline-block;   padding: 1px 8px; 
          background: var(--now); color: var(--mine); margin-left: 8px; vertical-align: 1px; }
 
   .room { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
   .room:first-child { border-top: 0; }
-  .room b { font-size: 18px; }
-  .room span { color: var(--muted); font-size: 15px; text-align: right; }
+
+  .room span { color: var(--muted);  text-align: right; }
 
   .tag.chg { background: var(--chg-bg); color: var(--chg); }
   .tag.uncertain { background: #e6f1e2; color: #315c35; margin-top: 3px; }
@@ -110,7 +112,7 @@
   /* 2026 staff app refinement */
   .wrap { max-width: 650px; padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
   .logo { margin-bottom: 4px; }
-  .logo img { height: 47px; max-width: 100%; }
+  .logo img {  max-width: 100%; }
   .brand-label { font-weight: 700; font-size: 11px; letter-spacing: .16em; color: var(--muted); margin: 0 0 20px; }
   .views { margin-bottom: 12px; }
   .views button { transition: background .15s ease; }
@@ -124,22 +126,22 @@
   .syncbar button { border: 0; background: none; padding: 8px 3px; color: var(--mine);
                     font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
   .syncbar button:disabled { opacity: .5; cursor: default; }
-  header { gap: 12px; }
+
   h1 { font-size: clamp(23px, 5.5vw, 30px); }
   .sub { margin-top: -4px; }
   .two, .three { display: grid; gap: 8px; }
   .three { grid-template-columns: 1fr 1fr 1fr; }
   .three select { padding: 9px 6px; font-size: 14px; }
-  .day { margin-top: 26px; }
-  .day h2 { color: var(--ink); font-size: 17px; margin-bottom: 10px; }
+
+  .day h2 { color: var(--ink);  margin-bottom: 10px; }
   .cls { grid-template-columns: 60px 1fr; gap: 10px; margin-bottom: 9px; padding: 13px;
          border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
   .cls:first-of-type { border-top: 1px solid var(--line); }
   .cls.now { border-color: var(--mine); background: var(--now); }
   .cls.next { border-color: var(--mine); }
-  .cls .time { font-size: 15px; }
+
   .cls .body { min-width: 0; border-left-width: 4px; }
-  .cls .meta { margin-top: 4px; }
+
   .tag { margin-left: 6px; }
   .room { align-items: center; border: 1px solid var(--line); background: var(--surface);
           border-radius: 11px; padding: 14px; margin-bottom: 8px; }
@@ -174,7 +176,7 @@
   .wrap.wide { max-width: 920px; }
   .week-display { display: flex; align-items: center; justify-content: space-between; gap: 12px;
                   margin: 1px 0 2px; }
-  .week-display > span { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .week-display > span {   color: var(--muted); }
   .display-buttons { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--control-line);
                      border-radius: var(--radius-control); background: var(--surface); }
   .display-buttons button { font: inherit; font-size: 14px; min-height: 38px; padding: 7px 13px;
@@ -292,21 +294,20 @@
         calc(104px + env(safe-area-inset-bottom, 0px));
     }
     .logo { margin-bottom: 0; }
-    .logo img { height: 44px; }
+
     .brand-label { margin-bottom: 10px; }
     .views {
       position: fixed; z-index: 20; left: 10px; right: 10px;
       bottom: calc(9px + env(safe-area-inset-bottom, 0px));
-      margin: 0; gap: 3px; border-radius: 16px;
+      margin: 0;  
       box-shadow: 0 7px 30px #00000028;
     }
-    .views button { min-width: 0; min-height: 54px; padding: 10px 2px;
-                    font-size: 14px; line-height: 1.15; }
+    .views button { min-width: 0;  padding: 10px 2px;
+                     line-height: 1.15; }
     .syncbar { margin-bottom: 12px; }
-    header { gap: 10px; }
+
     select, .three select, .weeks button { font-size: 16px; }
-    .weeks button { min-height: 58px; }
-    .day { margin-top: 20px; }
+
     .cls { padding: 13px 10px; grid-template-columns: 57px minmax(0, 1fr); gap: 9px; }
     .cls .time { font-size: 15px; }
     .code { overflow-wrap: anywhere; }
@@ -425,7 +426,7 @@
       padding-left: 18px;
       padding-right: 18px;
     }
-    .logo img { height: 34px; }
+
     .brand-label { margin-bottom: 10px; }
     .views {
       left: 8px; right: 8px;
@@ -434,16 +435,14 @@
       border-radius: 12px;
       box-shadow: 0 3px 16px #00000020;
     }
-    .views button { min-height: 54px; font-size: 13px; font-weight: 400; }
+    .views button {   font-weight: 400; }
     .views button[aria-pressed="true"] { font-weight: 700; }
     .cls, .cls:first-of-type {
       padding: 13px 0;
       grid-template-columns: 59px minmax(0,1fr);
       gap: 10px;
     }
-    .day { margin-top: 17px; }
-    .weeks button { min-height: 56px; }
-    .syncbar { font-size: 12px; }
+
     select { font-size: 16px; }
   }
   @media (max-width: 350px) {
@@ -1198,231 +1197,7 @@
   const BOOT = null, APP_URL = SCRIPT_URL;
 </script>
 <script>
-  const DAYS = [['MON','Monday'],['TUE','Tuesday'],['WED','Wednesday'],['THU','Thursday'],['FRI','Friday']];
-  const store = {
-    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  };
-  const $ = id => document.getElementById(id);
-  const sel = $('teacher'), out = $('out');
-  let view = 'today', offset = 0, data = {}, pending = {};
-  // Device-local presentation setting. 'System' deliberately removes the
-  // override so prefers-color-scheme follows the OS continuously.
-  function applyAppearance(choice) {
-    const mode = ['light','dark','material'].includes(choice) ? choice : 'system';
-    const selector = $('appearance');
-    if (selector) selector.value = mode;
-    const root = document.documentElement;
-    if (root && typeof root.setAttribute === 'function' &&
-        typeof root.removeAttribute === 'function') {
-      if (mode === 'system') root.removeAttribute('data-theme');
-      else root.setAttribute('data-theme', mode);
-    }
-    store.set('appearance', mode);
-    // Keep mobile browser chrome consistent with the visible page.
-    updateThemeChrome(mode);
-  }
-  function updateThemeChrome(mode) {
-    const meta = document.querySelector &&
-      document.querySelector('meta[name="theme-color"]');
-    if (!meta || typeof meta.setAttribute !== 'function') return;
-    const followsSystem = mode === 'system' || mode === 'material';
-    const dark = mode === 'dark' ||
-      (followsSystem && typeof window.matchMedia === 'function' &&
-       window.matchMedia('(prefers-color-scheme: dark)').matches);
-    meta.setAttribute('content', mode === 'material' ?
-      (dark ? '#141218' : '#f8f6ff') :
-      (dark ? '#11151c' : '#f7f8fa'));
-  }
-  const appearanceSelect = $('appearance');
-  if (appearanceSelect) appearanceSelect.onchange = () => {
-    applyAppearance(appearanceSelect.value);
-    const menu = typeof appearanceSelect.closest === 'function'
-      ? appearanceSelect.closest('details') : null;
-    if (menu) menu.open = false;
-  };
-  applyAppearance(store.get('appearance'));
-  if (typeof window.matchMedia === 'function') {
-    const systemScheme = window.matchMedia('(prefers-color-scheme: dark)');
-    if (systemScheme && typeof systemScheme.addEventListener === 'function')
-      systemScheme.addEventListener('change', () => {
-        if (['system','material'].includes(store.get('appearance')))
-          updateThemeChrome(store.get('appearance'));
-      });
-  }
-  // Android Chrome can be set to 'Desktop site' for a particular website.
-  // A web page cannot override this browser preference; explain it only when
-  // a touch phone is given a desktop-scale layout viewport.
-  function checkPhoneViewport() {
-    const notice = $('desktopSiteNote');
-    if (!notice || !window.screen || !window.matchMedia || !document.documentElement)
-      return; // Also supports stripped-down/offline hosts and test environments.
-    const screenWidth = Math.min(window.screen.width, window.screen.height);
-    const isPhone = window.matchMedia('(pointer: coarse)').matches && screenWidth <= 700;
-    const tooWide = document.documentElement.clientWidth > screenWidth * 1.4;
-    // An in-app Desktop selection is intentional, unlike Chrome's external
-    // "Desktop site" browser option.
-    notice.hidden = store.get('layoutMode') === 'desktop' ||
-      !(isPhone && tooWide && store.get('dismissDesktopSite') !== 'yes');
-  }
-  const dismissPhoneNotice = $('dismissDesktopSite');
-  if (dismissPhoneNotice) dismissPhoneNotice.onclick = () => {
-    store.set('dismissDesktopSite', 'yes');
-    $('desktopSiteNote').hidden = true;
-  };
-  window.addEventListener('resize', checkPhoneViewport);
-  checkPhoneViewport();
-
-  const MOBILE_VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover';
-  function applyLayout(choice) {
-    const mode = ['mobile', 'desktop'].includes(choice) ? choice : 'auto';
-    const control = $('layoutMode');
-    if (control) control.value = mode;
-    const root = document.documentElement;
-    if (root && typeof root.setAttribute === 'function')
-      root.setAttribute('data-layout', mode);
-    const viewport = document.querySelector &&
-      document.querySelector('meta[name="viewport"]');
-    if (viewport && typeof viewport.setAttribute === 'function')
-      viewport.setAttribute('content', MOBILE_VIEWPORT);
-    store.set('layoutMode', mode);
-    const shortcut = $('desktopLayoutHint');
-    if (shortcut) {
-      const narrowDevice = !!(window.screen &&
-        Math.min(window.screen.width, window.screen.height) <= 700);
-      shortcut.hidden = !(mode === 'desktop' && narrowDevice);
-    }
-    checkPhoneViewport();
-  }
-  const layoutControl = $('layoutMode');
-  if (layoutControl) layoutControl.onchange = () => {
-    applyLayout(layoutControl.value);
-    const menu = typeof layoutControl.closest === 'function'
-      ? layoutControl.closest('details') : null;
-    if (menu) menu.open = false;
-  };
-  const mobileShortcut = $('mobileLayoutShortcut');
-  if (mobileShortcut) mobileShortcut.onclick = () => applyLayout('mobile');
-  applyLayout(store.get('layoutMode'));
-
-  let weekMode = store.get('weekMode') === 'calendar' ? 'calendar' : 'list';
-  let masterModeChoice = ['day','week'].includes(store.get('masterMode')) ? store.get('masterMode') : 'auto';
-  let masterDensity = ['compact','comfortable'].includes(store.get('masterDensity')) ? store.get('masterDensity') : 'auto';
-  let masterDay = '', masterWeekKey = '', masterRenderKey = '';
-
-  // ---------- controls ----------
-  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
-    view = b.dataset.view;
-    document.querySelectorAll('[data-view]').forEach(x => x.setAttribute('aria-pressed', x === b));
-    if (view === 'today') offset = 0;
-    syncWeekButtons();
-    if (view === 'rooms') resetRoomPickers();
-    load();
-  });
-  document.querySelectorAll('[data-week]').forEach(b => b.onclick = () => {
-    offset = Number(b.dataset.week); syncWeekButtons();
-    if (view === 'rooms') resetRoomPickers();
-    load();
-  });
-  sel.onchange = () => { store.set('teacher', sel.value); $('calPanel').hidden = true; render(); };
-  $('rDay').onchange = render;
-  $('rTime').onchange = render;
-  $('rDuration').onchange = render;
-  document.querySelectorAll('[data-week-mode]').forEach(b => {
-    b.onclick = () => {
-      weekMode = b.dataset.weekMode;
-      store.set('weekMode', weekMode);
-      render();
-    };
-  });
-  function syncWeekMode() {
-    document.querySelectorAll('[data-week-mode]').forEach(b =>
-      b.setAttribute('aria-pressed', String(b.dataset.weekMode === weekMode)));
-  }
-
-  function syncWeekButtons() {
-    document.querySelectorAll('[data-week]').forEach(x => x.setAttribute('aria-pressed', Number(x.dataset.week) === offset));
-  }
-
-  // ---------- data ----------
-  // Data comes from the Apps Script link as JSON. The last copy is kept on the phone
-  // so the page shows straight away, then updates when fresh data arrives.
-  let loading = null, isFresh = false, requestError = false;
-  let lastCheckedAt = Number(store.get('lastCheckedAt') || 0);
-  function checkedLabel() {
-    if (!Number.isFinite(lastCheckedAt) || lastCheckedAt <= 0)
-      return 'No saved update time';
-    const d = new Date(lastCheckedAt);
-    const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    return 'Last checked ' + (d.toDateString() === new Date().toDateString() ? 'today' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) + ' at ' + time;
-  }
-  // A successful HTTP fetch and an actual source-sheet edit are different
-  // events. Show both timestamps, rather than describing a cached response
-  // from Apps Script as a new change to the original Google Sheet.
-  function sourceTimeLabel(ms) {
-    const n = Number(ms);
-    if (!Number.isFinite(n) || n < Date.UTC(2020, 0, 1) ||
-        n > Date.now() + 86400000) return '';
-    return new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Europe/Madrid', day: 'numeric', month: 'short',
-      hour: '2-digit', minute: '2-digit'
-    }).format(new Date(n));
-  }
-  function updateSourceStatus() {
-    const node = $('sourceStatus');
-    if (!node) return;
-    const week = data[offset];
-    if (!week || !week.found) {
-      node.hidden = true;
-      return;
-    }
-    const edited = sourceTimeLabel(week.sourceModifiedAt);
-    const scanned = sourceTimeLabel(week.sourceCheckedAt);
-    node.hidden = false;
-    node.textContent = (edited ? 'Sheet edited ' + edited :
-      'Sheet edit time unavailable') +
-      (scanned ? ' · Source checked ' + scanned : ' · Source check time unavailable') +
-      ' (Madrid)';
-    // Refresh triggers deliberately pause overnight. A delayed source scan
-    // merits attention during school hours, not a false alarm at 02:00.
-    const hour = Number(new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23'
-    }).format(new Date()));
-    const age = Date.now() - Number(week.sourceCheckedAt);
-    const late = scanned && age > 30 * 60000 && hour >= 7 && hour < 22;
-    node.classList.toggle('warn', !!late);
-    if (late) node.textContent += ' · Source sync delayed';
-  }
-  function updateSyncStatus() {
-    const offline = !navigator.onLine;
-    const outdated = isFresh && lastCheckedAt > 0 &&
-      Date.now() - lastCheckedAt > 15 * 60000;
-    const selected = data[offset];
-    const scan = sourceTimeLabel(selected?.sourceCheckedAt);
-    const schoolHour = Number(new Intl.DateTimeFormat('en-GB', {
-      timeZone:'Europe/Madrid',hour:'2-digit',hourCycle:'h23'
-    }).format(new Date()));
-    const sourceLate = !!scan && Date.now()-Number(selected.sourceCheckedAt)>30*60000 &&
-      schoolHour>=7 && schoolHour<22;
-    const label = offline ? (data[0] ? 'Offline · saved timetable' : 'Offline')
-      : loading ? 'Checking for timetable updates…'
-      : requestError ? (data[0] ? 'Unable to update · saved timetable' : 'Unable to connect')
-      : outdated ? 'Update overdue · ' + checkedLabel()
-      : isFresh && sourceLate ? 'Source sync delayed · ' + scan
-      : isFresh && scan ? 'Source checked ' + scan
-      : isFresh ? 'Source check time unavailable' : (data[0] ? 'Saved copy · ' + checkedLabel() : 'Waiting for timetable…');
-    $('syncStatus').textContent = label;
-    $('syncBar').classList.toggle('warn', offline || requestError || !isFresh || outdated || sourceLate || !scan);
-    $('refreshBtn').disabled = !!loading || offline;
-    $('refreshBtn').setAttribute('aria-busy', String(!!loading && !offline));
-    updateSourceStatus();
-  }
-  function load() {
-    if (data[offset]) return render();
-    out.innerHTML = '<p class="status">Loading the timetable…</p>';
-    fetchAll();
-  }
-
+// API boundary, privacy filtering and validation-summary compatibility.
   function publicLessonCode(value) {
     const raw = String(value || '').split(/[\r\n]/)[0].trim();
     if (!raw || raw === '(no label)') return '(no label)';
@@ -1487,41 +1262,41 @@
     return result;
   }
 
-  function fetchAll() {
-    if (loading) return loading;
-    requestError = false;
-    loading = fetch(SCRIPT_URL + '?api=weeks&v=' + Date.now(), { cache: 'no-store' })
-      .then(r => { if (!r.ok) throw new Error('Timetable service answered ' + r.status + '.'); return r.json(); })
-      .then(res => {
-        if (res.error) throw new Error(res.error);
-        if (!res.weeks || res.weeks.length < 2) throw new Error('Incomplete timetable response.');
-        isFresh = true;
-        lastCheckedAt = Date.now();
-        store.set('lastCheckedAt', String(lastCheckedAt));
-        const weeks = res.weeks.map(withoutFreeText);
-        accept(0, weeks[0]); accept(1, weeks[1]);
-        store.set('lastData', JSON.stringify(weeks));
-        render();
-      })
-      .catch(err => {
-        requestError = true;
-        if (!data[offset]) out.innerHTML = '<p class="status"><strong>The timetable could not be loaded.</strong>' +
-          'Check your connection and select Refresh. If the problem persists, contact the coordinator.</p>';
-      })
-      .finally(() => { loading = null; updateSyncStatus(); });
-    updateSyncStatus();
-    return loading;
+
+  // Convert server validation into a view-independent checks model.
+  function validationSummary(res) {
+    const v = res.validation, stats = v.stats || {};
+    // Keep older Apps Script deployments readable during rollout. They marked
+    // every green lesson as a warning; the new backend reports status separately.
+    const rawChecks = Array.isArray(v.issues) ? v.issues : [];
+    const legacyGreenWarnings = rawChecks.some(issue => issue.kind === 'uncertain-class')
+      ? Math.max(Number(stats.uncertain || 0),
+        rawChecks.filter(issue => issue.kind === 'uncertain-class').length) : 0;
+    const checks = rawChecks.filter(issue => issue.kind !== 'uncertain-class');
+    const errors = Number(v.errors || 0);
+    const warnings = Math.max(0, Number(v.warnings || 0) - legacyGreenWarnings);
+    const total = Math.max(0, Number(v.total || 0) - legacyGreenWarnings);
+    const green = (Array.isArray(res.classes) ? res.classes : [])
+      .filter(c => isUncertain(c))
+      .sort((a, b) => DAYS.findIndex(d => d[0] === a.day) -
+        DAYS.findIndex(d => d[0] === b.day) ||
+        String(a.start).localeCompare(String(b.start)) ||
+        String(a.room || '').localeCompare(String(b.room || ''), undefined, {numeric:true}));
+    return {stats, rawChecks, checks, errors, warnings, total, green};
   }
 
-  $('refreshBtn').onclick = fetchAll;
-  window.addEventListener('online', () => { updateSyncStatus(); fetchAll(); });
-  window.addEventListener('offline', updateSyncStatus);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && navigator.onLine && Date.now() - lastCheckedAt > 120000) fetchAll();
-  });
-  setInterval(() => {
-    if (!document.hidden && navigator.onLine && Date.now() - lastCheckedAt >= 5 * 60000) fetchAll();
-  }, 60000);
+  // Validate the existing API envelope before it reaches the UI or cache.
+  function validateTimetableResponse(res) {
+    if (res.error) throw new Error(res.error);
+    if (!res.weeks || res.weeks.length < 2) throw new Error('Incomplete timetable response.');
+    return res;
+  }
+
+// Transport and local timetable cache. No DOM access.
+  function requestTimetable() {
+    return fetch(SCRIPT_URL + '?api=weeks&v=' + Date.now(), { cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error('Timetable service answered ' + r.status + '.'); return r.json(); });
+  }
 
   function cachedWeeks() {
     try {
@@ -1535,23 +1310,7 @@
     } catch (e) { return null; }
   }
 
-  function accept(o, res) {
-    data[o] = res; fillTeachers(res.teachers);
-    document.querySelector('[data-week="' + o + '"] small').textContent = 'from ' + res.mondayLabel;
-    if (view === 'rooms' && o === offset) resetRoomPickers(true);
-  }
-
-  function fillTeachers(list) {
-    const have = [...sel.options].slice(1).map(o => o.value).join('|');
-    if (have === list.join('|')) return;
-    const keep = sel.value;
-    while (sel.options.length > 1) sel.remove(1);
-    list.forEach(n => sel.add(new Option(n, n)));
-    if (keep && list.includes(keep)) { sel.value = keep; return; }
-    const saved = store.get('teacher');
-    if (saved && list.includes(saved)) sel.value = saved;
-  }
-
+// Lesson identity, teaching selection, change detection and common helpers.
   // ---------- changes since last visit ----------
   // Each teacher's classes for each week are remembered on this device. Next time,
   // anything new, moved or removed is marked. Marks stay for the whole visit.
@@ -1584,9 +1343,6 @@
   }
   function isSchoolClosedDay(res, day) {
     return Array.isArray(res.holidayDays) && res.holidayDays.includes(day);
-  }
-  function closedDayCard() {
-    return '<p class="school-closed"><span>School closed — No lessons</span></p>';
   }
   function teacherLessons(res, me) {
     const open = c => !isSchoolClosedDay(res, c.day);
@@ -1674,6 +1430,121 @@
     d.count = d.marks.size + left.length;
     return d;
   }
+  // ---------- helpers ----------
+  function classPlace(c) { return c.offsite ? 'Offsite' : c.online ? 'Online' : c.room ? 'Room ' + c.room : ''; }
+  function teachingHighlight(res, confirmed, now) {
+    const when = now.getTime();
+    const lessons = (confirmed || []).flatMap(lesson => {
+      const dayIndex = DAYS.findIndex(([day]) => day === lesson.day);
+      if (dayIndex < 0 || isSchoolClosedDay(res, lesson.day) ||
+          isUncertain(lesson)) return [];
+      const start = dayDate(res, dayIndex);
+      const end = dayDate(res, dayIndex);
+      const [startHour, startMinute] = String(lesson.start || '').split(':').map(Number);
+      const [endHour, endMinute] = String(lesson.end || '').split(':').map(Number);
+      if (![startHour, startMinute, endHour, endMinute].every(Number.isFinite))
+        return [];
+      start.setHours(startHour, startMinute, 0, 0);
+      end.setHours(endHour, endMinute, 0, 0);
+      if (end <= start) return [];
+      return [{lesson, dayName: DAYS[dayIndex][1],
+        start: start.getTime(), end: end.getTime()}];
+    }).sort((a, b) => a.start - b.start);
+    const current = lessons.find(c => c.start <= when && when < c.end);
+    if (current) return {...current, kind: 'now'};
+    const next = lessons.find(c => c.start > when);
+    return next ? {...next, kind: 'next'} : null;
+  }
+  function dayDate(res, i) { const d = new Date(res.mondayIso); d.setDate(d.getDate() + i); return d; }
+  function byStart(list) { return list.slice().sort((a, b) => toMins(a.start) - toMins(b.start)); }
+  function toMins(t) { const [h, m] = t.split(':').map(Number); return h * 60 + m; }
+  function fmtTime(m) { return Math.floor(m / 60) + ':' + ('0' + (m % 60)).slice(-2); }
+  function fmtHours(m) { const h = m / 60; return (Number.isInteger(h) ? h : h.toFixed(1).replace('.', ',')) + ' h'; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
+
+// DOM and markup rendering, status display and view-specific grid models.
+  function checkedLabel() {
+    if (!Number.isFinite(lastCheckedAt) || lastCheckedAt <= 0)
+      return 'No saved update time';
+    const d = new Date(lastCheckedAt);
+    const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    return 'Last checked ' + (d.toDateString() === new Date().toDateString() ? 'today' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) + ' at ' + time;
+  }
+  // A successful HTTP fetch and an actual source-sheet edit are different
+  // events. Show both timestamps, rather than describing a cached response
+  // from Apps Script as a new change to the original Google Sheet.
+  function sourceTimeLabel(ms) {
+    const n = Number(ms);
+    if (!Number.isFinite(n) || n < Date.UTC(2020, 0, 1) ||
+        n > Date.now() + 86400000) return '';
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Madrid', day: 'numeric', month: 'short',
+      hour: '2-digit', minute: '2-digit'
+    }).format(new Date(n));
+  }
+  function updateSourceStatus() {
+    const node = $('sourceStatus');
+    if (!node) return;
+    const week = data[offset];
+    if (!week || !week.found) {
+      node.hidden = true;
+      return;
+    }
+    const edited = sourceTimeLabel(week.sourceModifiedAt);
+    const scanned = sourceTimeLabel(week.sourceCheckedAt);
+    node.hidden = false;
+    node.textContent = (edited ? 'Sheet edited ' + edited :
+      'Sheet edit time unavailable') +
+      (scanned ? ' · Source checked ' + scanned : ' · Source check time unavailable') +
+      ' (Madrid)';
+    // Refresh triggers deliberately pause overnight. A delayed source scan
+    // merits attention during school hours, not a false alarm at 02:00.
+    const hour = Number(new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23'
+    }).format(new Date()));
+    const age = Date.now() - Number(week.sourceCheckedAt);
+    const late = scanned && age > 30 * 60000 && hour >= 7 && hour < 22;
+    node.classList.toggle('warn', !!late);
+    if (late) node.textContent += ' · Source sync delayed';
+  }
+  function updateSyncStatus() {
+    const offline = !navigator.onLine;
+    const outdated = isFresh && lastCheckedAt > 0 &&
+      Date.now() - lastCheckedAt > 15 * 60000;
+    const selected = data[offset];
+    const scan = sourceTimeLabel(selected?.sourceCheckedAt);
+    const schoolHour = Number(new Intl.DateTimeFormat('en-GB', {
+      timeZone:'Europe/Madrid',hour:'2-digit',hourCycle:'h23'
+    }).format(new Date()));
+    const sourceLate = !!scan && Date.now()-Number(selected.sourceCheckedAt)>30*60000 &&
+      schoolHour>=7 && schoolHour<22;
+    const label = offline ? (data[0] ? 'Offline · saved timetable' : 'Offline')
+      : loading ? 'Checking for timetable updates…'
+      : requestError ? (data[0] ? 'Unable to update · saved timetable' : 'Unable to connect')
+      : outdated ? 'Update overdue · ' + checkedLabel()
+      : isFresh && sourceLate ? 'Source sync delayed · ' + scan
+      : isFresh && scan ? 'Source checked ' + scan
+      : isFresh ? 'Source check time unavailable' : (data[0] ? 'Saved copy · ' + checkedLabel() : 'Waiting for timetable…');
+    $('syncStatus').textContent = label;
+    $('syncBar').classList.toggle('warn', offline || requestError || !isFresh || outdated || sourceLate || !scan);
+    $('refreshBtn').disabled = !!loading || offline;
+    $('refreshBtn').setAttribute('aria-busy', String(!!loading && !offline));
+    updateSourceStatus();
+  }
+  function fillTeachers(list) {
+    const have = [...sel.options].slice(1).map(o => o.value).join('|');
+    if (have === list.join('|')) return;
+    const keep = sel.value;
+    while (sel.options.length > 1) sel.remove(1);
+    list.forEach(n => sel.add(new Option(n, n)));
+    if (keep && list.includes(keep)) { sel.value = keep; return; }
+    const saved = store.get('teacher');
+    if (saved && list.includes(saved)) sel.value = saved;
+  }
+
+  function closedDayCard() {
+    return '<p class="school-closed"><span>School closed — No lessons</span></p>';
+  }
   function changeSummary(ch) {
     if (!ch.count) return '';
     if (ch.serverEvents) {
@@ -1724,91 +1595,6 @@
       '<p>These changes are compared with the timetable you last acknowledged.</p>' +
       '<ul>' + lines.join('') + '</ul><button type="button" data-action="ack">Mark changes as seen</button></section>';
   }
-  out.addEventListener('click', e => {
-    const control = e.target.closest('[data-master-mode], [data-master-density]');
-    if (control) {
-      if (control.dataset.masterMode) {
-        masterModeChoice = control.dataset.masterMode;
-        store.set('masterMode', masterModeChoice);
-      } else {
-        masterDensity = control.dataset.masterDensity;
-        store.set('masterDensity',masterDensity);
-      }
-      masterRenderKey = '';
-      render();
-      const key = control.dataset.masterMode ? 'mode' : 'density';
-      const value = control.dataset.masterMode || control.dataset.masterDensity;
-      out.querySelector('[data-master-'+key+'="'+value+'"]')?.focus();
-      return;
-    }
-    const jump = e.target.closest('[data-master-day]');
-    if (jump) {
-      masterDay = jump.dataset.masterDay;
-      if (masterMode() === 'day') {
-        masterRenderKey = '';
-        render();
-        out.querySelector('[data-master-day="'+masterDay+'"]')?.focus();
-      } else {
-        selectMasterDay(data[offset], masterDay);
-        scrollMasterDay(masterDay);
-      }
-      return;
-    }
-    const lesson = e.target.closest('.cal-event, .master-event');
-    if (lesson) {
-      $('lessonTitle').textContent = lesson.dataset.code || 'Lesson';
-      $('lessonWhen').textContent = lesson.dataset.when || '';
-      $('lessonPlace').textContent = lesson.dataset.place || '';
-      $('lessonStatus').textContent = lesson.dataset.status === 'uncertain'
-        ? 'Cancelled or awaiting confirmation — check with the coordinator.' : '';
-      $('lessonStatus').hidden = lesson.dataset.status !== 'uncertain';
-      $('lessonDialog').showModal();
-      return;
-    }
-    const target = e.target.closest('[data-action="ack"]');
-    if (!target) return;
-    const res = data[offset], me = sel.value;
-    if (!res || !me || !isFresh) return;
-    if (Array.isArray(res.changeEvents)) {
-      const allIds = res.changeEvents.filter(e => e.teacher === me && e.id &&
-          !isSchoolClosedDay(res, (e.current || e.previous || {}).day))
-        .map(e => e.id);
-      store.set(seenEventsKey(res, me), JSON.stringify(
-        [...new Set([...seenEvents(res, me), ...allIds])].slice(-300)));
-    }
-    // Retain the legacy per-device baseline for older backend deployments.
-    store.set(seenKey(res, me), JSON.stringify(teacherLessons(res, me).map(storedClass)));
-    render();
-  });
-
-  // ---------- calendar ----------
-  $('calBtn').onclick = () => {
-    const panel = $('calPanel');
-    panel.hidden = !panel.hidden;
-    if (panel.hidden) return;
-    const feed = APP_URL + '?ics=' + encodeURIComponent(sel.value);
-    panel.innerHTML =
-      '<p>Your classes appear in your own calendar and update by themselves.</p>' +
-      '<div class="copy"><input id="feed" readonly aria-label="Calendar link" value="' + esc(feed) + '">' +
-      '<button type="button" class="btn" id="copyFeed">Copy</button></div>' +
-      '<ul>' +
-      '<li><b>iPhone:</b> <a href="' + esc(feed.replace(/^https:/, 'webcal:')) + '">tap here</a>, then Subscribe.</li>' +
-      '<li><b>Google Calendar (Android):</b> on a computer, open calendar.google.com, click + next to Other calendars, choose From URL and paste the link. It then shows on your phone too.</li>' +
-      '<li><b>Outlook:</b> Add calendar, then Subscribe from web, and paste the link.</li>' +
-      '</ul>' +
-      '<p class="meta" style="margin:10px 0 0">Google Calendar only checks for changes every few hours, so look here for last-minute changes.</p>';
-    $('copyFeed').onclick = () => {
-      const input = $('feed'); input.select();
-      const done = () => { $('copyFeed').textContent = 'Copied'; };
-      (navigator.clipboard ? navigator.clipboard.writeText(input.value) : Promise.reject())
-        .then(done, () => { try { document.execCommand('copy'); done(); } catch (e) {} });
-    };
-  };
-
-  // ---------- home-screen tip (shown until dismissed) ----------
-  if (store.get('tipHome') !== 'done') $('tip').hidden = false;
-  $('tipOk').onclick = () => { store.set('tipHome', 'done'); $('tip').hidden = true; };
-
   // ---------- render ----------
   function render() {
     const res = data[offset];
@@ -2331,29 +2117,13 @@
         '</section>';
       return;
     }
-    const v = res.validation, stats = v.stats || {};
+    const {stats, rawChecks, checks, errors, warnings, total, green} = validationSummary(res);
     const closedNames = DAYS.filter(([day]) => (res.holidayDays || []).includes(day))
       .map(([,name]) => name);
     const closureNotice = closedNames.length ?
       '<div class="school-closed"><strong>School closure: ' + esc(closedNames.join(', ')) +
       '</strong><span>Lessons on marked days are excluded from schedules, totals, ' +
       'free-room availability and calendar exports. Source sheet entries remain unchanged.</span></div>' : '';
-    // Keep older Apps Script deployments readable during rollout. They marked
-    // every green lesson as a warning; the new backend reports status separately.
-    const rawChecks = Array.isArray(v.issues) ? v.issues : [];
-    const legacyGreenWarnings = rawChecks.some(issue => issue.kind === 'uncertain-class')
-      ? Math.max(Number(stats.uncertain || 0),
-        rawChecks.filter(issue => issue.kind === 'uncertain-class').length) : 0;
-    const checks = rawChecks.filter(issue => issue.kind !== 'uncertain-class');
-    const errors = Number(v.errors || 0);
-    const warnings = Math.max(0, Number(v.warnings || 0) - legacyGreenWarnings);
-    const total = Math.max(0, Number(v.total || 0) - legacyGreenWarnings);
-    const green = (Array.isArray(res.classes) ? res.classes : [])
-      .filter(c => isUncertain(c))
-      .sort((a, b) => DAYS.findIndex(d => d[0] === a.day) -
-        DAYS.findIndex(d => d[0] === b.day) ||
-        String(a.start).localeCompare(String(b.start)) ||
-        String(a.room || '').localeCompare(String(b.room || ''), undefined, {numeric:true}));
     const headline = errors ? 'Problems need attention' :
       warnings ? 'Review recommended' : 'No other issues detected';
     const numbers = [
@@ -2484,37 +2254,288 @@
       '<div class="meta">' + meta + '</div></div></div>';
   }
 
-  // ---------- helpers ----------
-  function classPlace(c) { return c.offsite ? 'Offsite' : c.online ? 'Online' : c.room ? 'Room ' + c.room : ''; }
-  function teachingHighlight(res, confirmed, now) {
-    const when = now.getTime();
-    const lessons = (confirmed || []).flatMap(lesson => {
-      const dayIndex = DAYS.findIndex(([day]) => day === lesson.day);
-      if (dayIndex < 0 || isSchoolClosedDay(res, lesson.day) ||
-          isUncertain(lesson)) return [];
-      const start = dayDate(res, dayIndex);
-      const end = dayDate(res, dayIndex);
-      const [startHour, startMinute] = String(lesson.start || '').split(':').map(Number);
-      const [endHour, endMinute] = String(lesson.end || '').split(':').map(Number);
-      if (![startHour, startMinute, endHour, endMinute].every(Number.isFinite))
-        return [];
-      start.setHours(startHour, startMinute, 0, 0);
-      end.setHours(endHour, endMinute, 0, 0);
-      if (end <= start) return [];
-      return [{lesson, dayName: DAYS[dayIndex][1],
-        start: start.getTime(), end: end.getTime()}];
-    }).sort((a, b) => a.start - b.start);
-    const current = lessons.find(c => c.start <= when && when < c.end);
-    if (current) return {...current, kind: 'now'};
-    const next = lessons.find(c => c.start > when);
-    return next ? {...next, kind: 'next'} : null;
+// Application state, navigation, event wiring, refresh orchestration and startup.
+  const DAYS = [['MON','Monday'],['TUE','Tuesday'],['WED','Wednesday'],['THU','Thursday'],['FRI','Friday']];
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  const $ = id => document.getElementById(id);
+  const sel = $('teacher'), out = $('out');
+  let view = 'today', offset = 0, data = {}, pending = {};
+  // Device-local presentation setting. 'System' deliberately removes the
+  // override so prefers-color-scheme follows the OS continuously.
+  function applyAppearance(choice) {
+    const mode = ['light','dark','material'].includes(choice) ? choice : 'system';
+    const selector = $('appearance');
+    if (selector) selector.value = mode;
+    const root = document.documentElement;
+    if (root && typeof root.setAttribute === 'function' &&
+        typeof root.removeAttribute === 'function') {
+      if (mode === 'system') root.removeAttribute('data-theme');
+      else root.setAttribute('data-theme', mode);
+    }
+    store.set('appearance', mode);
+    // Keep mobile browser chrome consistent with the visible page.
+    updateThemeChrome(mode);
   }
-  function dayDate(res, i) { const d = new Date(res.mondayIso); d.setDate(d.getDate() + i); return d; }
-  function byStart(list) { return list.slice().sort((a, b) => toMins(a.start) - toMins(b.start)); }
-  function toMins(t) { const [h, m] = t.split(':').map(Number); return h * 60 + m; }
-  function fmtTime(m) { return Math.floor(m / 60) + ':' + ('0' + (m % 60)).slice(-2); }
-  function fmtHours(m) { const h = m / 60; return (Number.isInteger(h) ? h : h.toFixed(1).replace('.', ',')) + ' h'; }
-  function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
+  function updateThemeChrome(mode) {
+    const meta = document.querySelector &&
+      document.querySelector('meta[name="theme-color"]');
+    if (!meta || typeof meta.setAttribute !== 'function') return;
+    const followsSystem = mode === 'system' || mode === 'material';
+    const dark = mode === 'dark' ||
+      (followsSystem && typeof window.matchMedia === 'function' &&
+       window.matchMedia('(prefers-color-scheme: dark)').matches);
+    meta.setAttribute('content', mode === 'material' ?
+      (dark ? '#141218' : '#f8f6ff') :
+      (dark ? '#11151c' : '#f7f8fa'));
+  }
+  const appearanceSelect = $('appearance');
+  if (appearanceSelect) appearanceSelect.onchange = () => {
+    applyAppearance(appearanceSelect.value);
+    const menu = typeof appearanceSelect.closest === 'function'
+      ? appearanceSelect.closest('details') : null;
+    if (menu) menu.open = false;
+  };
+  applyAppearance(store.get('appearance'));
+  if (typeof window.matchMedia === 'function') {
+    const systemScheme = window.matchMedia('(prefers-color-scheme: dark)');
+    if (systemScheme && typeof systemScheme.addEventListener === 'function')
+      systemScheme.addEventListener('change', () => {
+        if (['system','material'].includes(store.get('appearance')))
+          updateThemeChrome(store.get('appearance'));
+      });
+  }
+  // Android Chrome can be set to 'Desktop site' for a particular website.
+  // A web page cannot override this browser preference; explain it only when
+  // a touch phone is given a desktop-scale layout viewport.
+  function checkPhoneViewport() {
+    const notice = $('desktopSiteNote');
+    if (!notice || !window.screen || !window.matchMedia || !document.documentElement)
+      return; // Also supports stripped-down/offline hosts and test environments.
+    const screenWidth = Math.min(window.screen.width, window.screen.height);
+    const isPhone = window.matchMedia('(pointer: coarse)').matches && screenWidth <= 700;
+    const tooWide = document.documentElement.clientWidth > screenWidth * 1.4;
+    // An in-app Desktop selection is intentional, unlike Chrome's external
+    // "Desktop site" browser option.
+    notice.hidden = store.get('layoutMode') === 'desktop' ||
+      !(isPhone && tooWide && store.get('dismissDesktopSite') !== 'yes');
+  }
+  const dismissPhoneNotice = $('dismissDesktopSite');
+  if (dismissPhoneNotice) dismissPhoneNotice.onclick = () => {
+    store.set('dismissDesktopSite', 'yes');
+    $('desktopSiteNote').hidden = true;
+  };
+  window.addEventListener('resize', checkPhoneViewport);
+  checkPhoneViewport();
+
+  const MOBILE_VIEWPORT = 'width=device-width, initial-scale=1, viewport-fit=cover';
+  function applyLayout(choice) {
+    const mode = ['mobile', 'desktop'].includes(choice) ? choice : 'auto';
+    const control = $('layoutMode');
+    if (control) control.value = mode;
+    const root = document.documentElement;
+    if (root && typeof root.setAttribute === 'function')
+      root.setAttribute('data-layout', mode);
+    const viewport = document.querySelector &&
+      document.querySelector('meta[name="viewport"]');
+    if (viewport && typeof viewport.setAttribute === 'function')
+      viewport.setAttribute('content', MOBILE_VIEWPORT);
+    store.set('layoutMode', mode);
+    const shortcut = $('desktopLayoutHint');
+    if (shortcut) {
+      const narrowDevice = !!(window.screen &&
+        Math.min(window.screen.width, window.screen.height) <= 700);
+      shortcut.hidden = !(mode === 'desktop' && narrowDevice);
+    }
+    checkPhoneViewport();
+  }
+  const layoutControl = $('layoutMode');
+  if (layoutControl) layoutControl.onchange = () => {
+    applyLayout(layoutControl.value);
+    const menu = typeof layoutControl.closest === 'function'
+      ? layoutControl.closest('details') : null;
+    if (menu) menu.open = false;
+  };
+  const mobileShortcut = $('mobileLayoutShortcut');
+  if (mobileShortcut) mobileShortcut.onclick = () => applyLayout('mobile');
+  applyLayout(store.get('layoutMode'));
+
+  let weekMode = store.get('weekMode') === 'calendar' ? 'calendar' : 'list';
+  let masterModeChoice = ['day','week'].includes(store.get('masterMode')) ? store.get('masterMode') : 'auto';
+  let masterDensity = ['compact','comfortable'].includes(store.get('masterDensity')) ? store.get('masterDensity') : 'auto';
+  let masterDay = '', masterWeekKey = '', masterRenderKey = '';
+
+  // ---------- controls ----------
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
+    view = b.dataset.view;
+    document.querySelectorAll('[data-view]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    if (view === 'today') offset = 0;
+    syncWeekButtons();
+    if (view === 'rooms') resetRoomPickers();
+    load();
+  });
+  document.querySelectorAll('[data-week]').forEach(b => b.onclick = () => {
+    offset = Number(b.dataset.week); syncWeekButtons();
+    if (view === 'rooms') resetRoomPickers();
+    load();
+  });
+  sel.onchange = () => { store.set('teacher', sel.value); $('calPanel').hidden = true; render(); };
+  $('rDay').onchange = render;
+  $('rTime').onchange = render;
+  $('rDuration').onchange = render;
+  document.querySelectorAll('[data-week-mode]').forEach(b => {
+    b.onclick = () => {
+      weekMode = b.dataset.weekMode;
+      store.set('weekMode', weekMode);
+      render();
+    };
+  });
+  function syncWeekMode() {
+    document.querySelectorAll('[data-week-mode]').forEach(b =>
+      b.setAttribute('aria-pressed', String(b.dataset.weekMode === weekMode)));
+  }
+
+  function syncWeekButtons() {
+    document.querySelectorAll('[data-week]').forEach(x => x.setAttribute('aria-pressed', Number(x.dataset.week) === offset));
+  }
+
+  // ---------- data ----------
+  // Data comes from the Apps Script link as JSON. The last copy is kept on the phone
+  // so the page shows straight away, then updates when fresh data arrives.
+  let loading = null, isFresh = false, requestError = false;
+  let lastCheckedAt = Number(store.get('lastCheckedAt') || 0);
+  function load() {
+    if (data[offset]) return render();
+    out.innerHTML = '<p class="status">Loading the timetable…</p>';
+    fetchAll();
+  }
+
+  function fetchAll() {
+    if (loading) return loading;
+    requestError = false;
+    loading = requestTimetable()
+      .then(res => {
+        validateTimetableResponse(res);
+        isFresh = true;
+        lastCheckedAt = Date.now();
+        store.set('lastCheckedAt', String(lastCheckedAt));
+        const weeks = res.weeks.map(withoutFreeText);
+        accept(0, weeks[0]); accept(1, weeks[1]);
+        store.set('lastData', JSON.stringify(weeks));
+        render();
+      })
+      .catch(err => {
+        requestError = true;
+        if (!data[offset]) out.innerHTML = '<p class="status"><strong>The timetable could not be loaded.</strong>' +
+          'Check your connection and select Refresh. If the problem persists, contact the coordinator.</p>';
+      })
+      .finally(() => { loading = null; updateSyncStatus(); });
+    updateSyncStatus();
+    return loading;
+  }
+
+  $('refreshBtn').onclick = fetchAll;
+  window.addEventListener('online', () => { updateSyncStatus(); fetchAll(); });
+  window.addEventListener('offline', updateSyncStatus);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && navigator.onLine && Date.now() - lastCheckedAt > 120000) fetchAll();
+  });
+  setInterval(() => {
+    if (!document.hidden && navigator.onLine && Date.now() - lastCheckedAt >= 5 * 60000) fetchAll();
+  }, 60000);
+
+  function accept(o, res) {
+    data[o] = res; fillTeachers(res.teachers);
+    document.querySelector('[data-week="' + o + '"] small').textContent = 'from ' + res.mondayLabel;
+    if (view === 'rooms' && o === offset) resetRoomPickers(true);
+  }
+
+  out.addEventListener('click', e => {
+    const control = e.target.closest('[data-master-mode], [data-master-density]');
+    if (control) {
+      if (control.dataset.masterMode) {
+        masterModeChoice = control.dataset.masterMode;
+        store.set('masterMode', masterModeChoice);
+      } else {
+        masterDensity = control.dataset.masterDensity;
+        store.set('masterDensity',masterDensity);
+      }
+      masterRenderKey = '';
+      render();
+      const key = control.dataset.masterMode ? 'mode' : 'density';
+      const value = control.dataset.masterMode || control.dataset.masterDensity;
+      out.querySelector('[data-master-'+key+'="'+value+'"]')?.focus();
+      return;
+    }
+    const jump = e.target.closest('[data-master-day]');
+    if (jump) {
+      masterDay = jump.dataset.masterDay;
+      if (masterMode() === 'day') {
+        masterRenderKey = '';
+        render();
+        out.querySelector('[data-master-day="'+masterDay+'"]')?.focus();
+      } else {
+        selectMasterDay(data[offset], masterDay);
+        scrollMasterDay(masterDay);
+      }
+      return;
+    }
+    const lesson = e.target.closest('.cal-event, .master-event');
+    if (lesson) {
+      $('lessonTitle').textContent = lesson.dataset.code || 'Lesson';
+      $('lessonWhen').textContent = lesson.dataset.when || '';
+      $('lessonPlace').textContent = lesson.dataset.place || '';
+      $('lessonStatus').textContent = lesson.dataset.status === 'uncertain'
+        ? 'Cancelled or awaiting confirmation — check with the coordinator.' : '';
+      $('lessonStatus').hidden = lesson.dataset.status !== 'uncertain';
+      $('lessonDialog').showModal();
+      return;
+    }
+    const target = e.target.closest('[data-action="ack"]');
+    if (!target) return;
+    const res = data[offset], me = sel.value;
+    if (!res || !me || !isFresh) return;
+    if (Array.isArray(res.changeEvents)) {
+      const allIds = res.changeEvents.filter(e => e.teacher === me && e.id &&
+          !isSchoolClosedDay(res, (e.current || e.previous || {}).day))
+        .map(e => e.id);
+      store.set(seenEventsKey(res, me), JSON.stringify(
+        [...new Set([...seenEvents(res, me), ...allIds])].slice(-300)));
+    }
+    // Retain the legacy per-device baseline for older backend deployments.
+    store.set(seenKey(res, me), JSON.stringify(teacherLessons(res, me).map(storedClass)));
+    render();
+  });
+
+  // ---------- calendar ----------
+  $('calBtn').onclick = () => {
+    const panel = $('calPanel');
+    panel.hidden = !panel.hidden;
+    if (panel.hidden) return;
+    const feed = APP_URL + '?ics=' + encodeURIComponent(sel.value);
+    panel.innerHTML =
+      '<p>Your classes appear in your own calendar and update by themselves.</p>' +
+      '<div class="copy"><input id="feed" readonly aria-label="Calendar link" value="' + esc(feed) + '">' +
+      '<button type="button" class="btn" id="copyFeed">Copy</button></div>' +
+      '<ul>' +
+      '<li><b>iPhone:</b> <a href="' + esc(feed.replace(/^https:/, 'webcal:')) + '">tap here</a>, then Subscribe.</li>' +
+      '<li><b>Google Calendar (Android):</b> on a computer, open calendar.google.com, click + next to Other calendars, choose From URL and paste the link. It then shows on your phone too.</li>' +
+      '<li><b>Outlook:</b> Add calendar, then Subscribe from web, and paste the link.</li>' +
+      '</ul>' +
+      '<p class="meta" style="margin:10px 0 0">Google Calendar only checks for changes every few hours, so look here for last-minute changes.</p>';
+    $('copyFeed').onclick = () => {
+      const input = $('feed'); input.select();
+      const done = () => { $('copyFeed').textContent = 'Copied'; };
+      (navigator.clipboard ? navigator.clipboard.writeText(input.value) : Promise.reject())
+        .then(done, () => { try { document.execCommand('copy'); done(); } catch (e) {} });
+    };
+  };
+
+  // ---------- home-screen tip (shown until dismissed) ----------
+  if (store.get('tipHome') !== 'done') $('tip').hidden = false;
+  $('tipOk').onclick = () => { store.set('tipHome', 'done'); $('tip').hidden = true; };
 
   setInterval(() => {
     // At a lesson start/end the summary changes without waiting for an API
