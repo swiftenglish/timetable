@@ -6,7 +6,8 @@ const vm = require('node:vm');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const match = html.match(/  function renderChecks\(res\) \{[\s\S]*?\n  \}\n\n  function resetRoomPickers\(preserve\) \{/);
 assert.ok(match, 'Checks renderer must exist');
-const functionSource = match[0].replace(/\n\n  function resetRoomPickers\(preserve\) \{$/, '');
+const modelSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'validation.js'), 'utf8');
+const functionSource = modelSource + '\n' + match[0].replace(/\n\n  function resetRoomPickers\(preserve\) \{$/, '');
 const DAYS = [['MON','Monday'],['TUE','Tuesday'],['WED','Wednesday'],
   ['THU','Thursday'],['FRI','Friday']];
 const esc = s => String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;')

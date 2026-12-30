@@ -18,6 +18,9 @@ jobs:
           node-version: '22'
       - name: Validate parser, lesson data and frontend scripts
         run: |
+          node scripts/build-frontend.cjs --check
+          node tests/frontend-architecture.test.cjs
+          node tests/motion.test.cjs
           node tests/timetable.test.cjs
           node tests/change-alerts.test.cjs
           node tests/active-colours.test.cjs
